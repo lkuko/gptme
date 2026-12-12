@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Web" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/webui.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="The gptme web UI ( gptme-webui) is the richest way to work with gptme and your agents: a chat interface that shows what the agent is doing and what it produced, rather than a transcript alone. The ..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="The gptme web UI ( gptme-webui) is the richest way to work with gptme and your agents: a chat interface that shows what the agent is doing and what it produced, rather than a transcript alone. The ..." />
 
     <title>Web &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -635,6 +649,7 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#features">Features</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions-sidebar">Functions sidebar</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-it">Running it</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#frontend-development">Frontend development</a></li>
 </ul>
@@ -678,6 +693,27 @@ now merged into the main gptme repository.)</p>
 <li><p>Conversation history, search, branching, and export</p></li>
 <li><p>Mobile-friendly responsive design and dark mode</p></li>
 </ul>
+</section>
+<section id="functions-sidebar">
+<h2>Functions sidebar<a class="headerlink" href="#functions-sidebar" title="Link to this heading">#</a></h2>
+<p>Functions shows a timestamped observation of this conversation’s last generation:
+registered tools, which were loaded, and which were exposed as native callable
+schemas. A registered MCP tool is not necessarily enabled. Disabled entries show
+the known reason; dotted MCP names retain their canonical spelling alongside the
+provider-safe native alias. Markdown/XML tool formats can use loaded tools without
+sending native callable schemas.</p>
+<p>Before the first generation, or after a server restart, the palette is unknown.
+ACP-backed conversations report observations as unavailable: the subprocess owns
+its toolchain, so the server cannot verify it or reuse an earlier in-process palette.
+Tool-affecting saved configuration changes mark the previous snapshot stale until
+another generation runs; naming and sampling edits do not. Refresh, reconnect,
+and periodic updates pick up new observations; a snapshot
+is never a live connection or trust check. The panel does not enable tools, connect
+MCP servers, or change approval policy. On restricted servers, an explicit server
+<code class="docutils literal notranslate"><span class="pre">--tools</span></code> selection supplies the defaults for new chats. MCP tools must be named
+individually in that list: presets, globs and hints do not opt MCP tools into
+new-chat defaults. Unrestricted defaults still exclude MCP tools unless selected
+for the chat.</p>
 </section>
 <section id="running-it">
 <h2>Running it<a class="headerlink" href="#running-it" title="Link to this heading">#</a></h2>
@@ -761,6 +797,7 @@ a local origin such as <code class="docutils literal notranslate"><span class="p
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#features">Features</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions-sidebar">Functions sidebar</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-it">Running it</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#frontend-development">Frontend development</a></li>
 </ul>

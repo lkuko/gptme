@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Features" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/features.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme is a personal AI agent in your terminal with tools to run shell commands, write code, edit files, browse the web, use vision, and much more. A great coding agent, but general-purpose enough t..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme is a personal AI agent in your terminal with tools to run shell commands, write code, edit files, browse the web, use vision, and much more. A great coding agent, but general-purpose enough t..." />
 
     <title>Features &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -918,7 +932,7 @@ gptme-agent<span class="w"> </span>logs<span class="w"> </span>--follow
 <li><p><strong>Open source contributions</strong> — opens PRs, reviews code, fixes CI failures, and responds to issues across multiple repositories</p></li>
 <li><p><strong>Self-managed task queue</strong> — selects work from a prioritized backlog, tracks progress, and closes tasks when done</p></li>
 <li><p><strong>Continuous learning</strong> — maintains 100+ behavioral lessons learned from experience, preventing repeated mistakes</p></li>
-<li><p><strong>Social presence</strong> — posts on <a class="reference external" href="https://twitter.com/TimeToBuildBob">Twitter</a>, responds on Discord, writes <a class="reference external" href="https://timetobuildbob.github.io/">blog posts</a>, and sends email</p></li>
+<li><p><strong>Social presence</strong> — posts on <a class="reference external" href="https://twitter.com/TimeToBuildBob">Twitter</a>, responds on Discord, writes <a class="reference external" href="https://timetobuildbob.com/">blog posts</a>, and sends email</p></li>
 <li><p><strong>Multi-repo awareness</strong> — monitors CI status, PR queues, and GitHub notifications across an entire organization</p></li>
 <li><p><strong>Self-improvement</strong> — analyzes its own session trajectories, identifies friction patterns, and optimizes its own workflows</p></li>
 </ul>

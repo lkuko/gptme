@@ -4,7 +4,66 @@ audience: developer
 
 # File-backed tool and process output
 
-**Status:** proposed contract; no production capture changes in this PR.
+**Status:** contract, implemented in slices (see *Delivery status* below
+for the step-to-PR map and what is deliberately left open): writer-safety
+#4782, launch-time spool #4826, and bounded writes #4856 (bounded writer queue,
+32 MiB per-stream / 128 MiB conversation quota, receipt sidecar, independent
+byte cursors). Promotion convergence (step 3) has landed: a foreground command
+promoted to a job adopts its existing capture into that same spool at the
+promotion boundary — the job follows the shell's append-only chunk lists, so
+output from before and after promotion is ingested once, in stream order, with
+the same live files, quota, receipt (`capture_origin: foreground_promotion`)
+and byte cursors as a direct job, and no second combined log at completion.
+Without a conversation logdir the promoted job keeps the RAM-only path.
+
+Non-TTY POSIX foreground calls with a conversation logdir now open that same
+sanitized spool once their combined decoded output exceeds 64 Ki characters,
+including when promotion is disabled or the command completes below its soft
+timeout. This is a cheap capture trigger, not a token/byte accounting claim or
+a change to the configured foreground head/tail preview budgets. Small calls
+stay RAM-only. A UUID capture identity names both stream files and the receipt
+before any background job exists. Promotion registers that capture in place;
+normal foreground completion finalizes it without publishing a background
+completion event. Both paths retain one representation and one receipt. The
+existing shell RAM/output ceiling still applies; this slice does not replace
+its chunk lists with a bounded tail. TTY/Windows and no-logdir calls keep the
+existing post-hoc storage/preview path.
+
+The current receipt's `byte_count_basis` is `sanitized_utf8_representation`:
+committed, accepted, discarded and cursor counts describe transformed output,
+not original pipe bytes. Direct-job receipts now also report
+`raw_observed_bytes` / `raw_accepted_bytes` / `raw_pending_bytes` /
+`raw_discarded_bytes` with `raw_byte_count_basis: pipe_bytes_read` (#5033);
+adopted foreground-promotion chunks stay `null` because they were decoded
+upstream. Representation counters still cannot reconstruct raw capture loss
+after redaction or sanitation-window omissions.
+
+Browser text results (page Markdown, ARIA snapshots, console logs, PDF
+extracts) are bounded at `GPTME_BROWSER_MAX_OUTPUT_CHARS` (default 100k
+characters, same order as MCP) on every call path: Python-registered
+functions, direct-call, and native `from_function` conversion. Oversized
+results keep head+tail inline and spill the full text to
+`tool-outputs/browser/` when a conversation logdir exists. Short results,
+screenshots, and PDF-to-image paths are unchanged. This is a presentation
+bound plus post-materialization spill, not a streaming spool; Playwright
+still materializes the page first.
+
+The limit counts retained source characters (`limit // 2` head plus the rest as
+tail), not total response length: the omission marker and saved-file path are
+appended on top, so the returned text exceeds the limit by the marker length.
+This is deliberate. A total-length cap would subtract the marker from the
+content budget, and at a small configured limit the marker would crowd out the
+content and the recovery path. The MCP bound below uses the same rule.
+
+Model-facing converter failure diagnostics now use the same private whole-text
+writer before shortening stderr to their existing 200/300-character head or tail. When a
+conversation logdir exists, the marker names `tool-outputs/convert/`; without a
+logdir or after a failed save, the preview still reports omitted characters but
+makes no saved-file claim. Short diagnostics are unchanged. This retains the
+supplied UTF-8-decoded stderr, not raw bytes, stdout, or successful-conversion
+logs. Logger-only fallback diagnostics are unchanged. It does not bound
+subprocess capture memory, add streaming, or redact
+converter diagnostics; the private file and re-read contents remain untrusted.
 
 **Request:** [gptme/gptme#4663](https://github.com/gptme/gptme/issues/4663).
 
@@ -31,35 +90,47 @@ recovery are separate layers, not alternative output stores.
 
 ## Current-state inventory
 
-References below are source paths and function names at the inventory revision.
+References below are source paths and function names. The table was taken at
+the inventory revision and rows have since been updated in place as slices landed
+(each update names its PR); *Delivery status* below has the summary.
 A file may preserve a selected/decoded/redacted representation without preserving
 original process bytes. No generic guarantee applies across these rows.
 
 | Entry point | Capture and presentation today | Retention/retrieval limitation |
 | --- | --- | --- |
-| `util/output_storage.py:save_large_output` | Writes an already-materialized string; second-resolution timestamp + eight-character content hash | Ordinary mkdir/write; no explicit private modes, exclusive creation, atomic publication, containment check or inherent redaction. Same content/type/second reuses a path. |
+| `util/output_storage.py:save_large_output`, `open_private_output_file` | Writes an already-materialized string; second-resolution timestamp + eight-character content hash. Since #4782: `output_type` reduced to one safe component, private `0700` directories and `0600` files, descriptor-relative `O_NOFOLLOW` traversal where supported, private temp then hard-link publish (no clobber; exclusive-create fallback where hard links fail), numeric suffix on same-second collisions, per-character surrogateescape/replace encoding. `open_private_output_file` gives the live spools the same rules for exclusive append-owned files | Whole-text publication, not streaming; the caller has already materialized the text in RAM. No inherent redaction: callers (shell, tmux, python, gh) redact before saving; read/MCP/browser/convert/autocompact save what they were given. Exclusive-create fallback is no-clobber but not atomic. |
 | `tools/shell.py:ShellSession.run`, `_format_shell_output`, `_shorten_stdout` | Foreground collects decoded strings, normally under a 32 MiB combined raw-read cap; ANSI removal and configured credential redaction precede formatted spills. Line/token shortening and query-aware pruning save their input first when logdir exists | Full *supplied text*, not original bytes: UTF-8 replacement, shell framing/blank trimming and sanitation already occurred. Strings/tokenization still use RAM; spill is not streaming. Missing logdir means no durable spill. |
-| `tools/shell.py:execute_shell_impl` promotion | Existing foreground worker continues; job callback exposes active output. `complete_background_job` writes final text before storing a bounded tail | Existing cap/termination path remains relevant; complete relative to returned text, not an unlimited process lifetime. No launch-time spool. |
-| `tools/shell_background.py:BackgroundJob._read_output`, `get_output`, `format_job_output` | Direct jobs incrementally decode into roughly 1 Mi-character tails per stream (constant counts characters, not bytes); display tails 8k stdout / 2k stderr. `output N --new` advances character cursors | Prefixes can be evicted before first disk snapshot. Sanitized snapshots on display, not append-only spooling. Promoted final writes are protected against later snapshot replacement; direct snapshots are mutable. |
+| `tools/shell.py:execute_shell_impl` promotion | Existing foreground worker continues. Since #4880 the job adopts the foreground capture into the direct-job spool at the promotion boundary (`capture_origin: foreground_promotion`); output before and after promotion is ingested once, in order. Without a logdir, `complete_background_job` stores only a bounded RAM tail; no durable output file is written, so evicted prefixes cannot be recovered | Existing cap/termination path remains relevant. Adopted chunks were decoded upstream, so raw pipe-byte counters stay `null` for them. |
+| `tools/shell_background.py:BackgroundJob._read_output`, `get_output`, `format_job_output` | Direct jobs incrementally decode into roughly 1 Mi-character RAM tails per stream (constant counts characters, not bytes); display tails 8k stdout / 2k stderr. With a logdir, private `.stdout.live` / `.stderr.live` spools open at launch (#4826) and receive sanitized output through a bounded writer queue before RAM eviction, under 32 MiB per-stream / 128 MiB conversation quotas, with a receipt sidecar published last and independent byte cursors for `output N --new` (#4856); raw pipe-byte counters on the receipt (#5033). The preview says when its prefix was evicted from RAM (#4947) | Spool is a sanitized representation, not original bytes. Queue saturation, quota, sanitation-window omissions and write failures mark capture partial while the reader keeps draining. Without a logdir, prefixes can still be lost to RAM eviction. Promoted final writes are protected against later snapshot replacement. |
 | Background termination | Reader drains for about one second after direct-child exit, flushes decoder, then notifies; process-group cleanup handles descendants | Reader-finished does not prove pipe EOF or unlimited descendant capture. Registry/cursors are in memory; jobs do not survive restart. |
-| `tools/python.py:TeeIO`, `_cap_output`; `python_kernel.py:KernelBackend.execute` | In-process/kernel stream capture keeps bounded heads (10 MiB per stream); ordinary result/error text materializes before capping. Returned Message paths differ | No direct output_storage spill; omitted bytes are unrecoverable. Live tee can show more than transcript. Sandbox Docker communicate / Wasmtime file read can materialize output before clipping. |
-| `tools/gh.py:execute_gh`, `util/gh.py` | Subprocess capture buffers before native parsing. Native run view extracts/clips failure sections; PR thread bodies also clipped; passthrough has no general spill/cap | No archival guarantee. Re-fetch requires credentials/network and may return changed state; successful passthrough stderr is not yielded. |
-| `tools/mcp_adapter.py:create_mcp_execute_function`, resource/prompt helpers | Loaded tool conversion returns first TextContent, not all content items; resources join text, other content has placeholders | No generic spill/cap. Transport limits are external. First text can enter debug logging. Advisory MCP roots are not sandboxing. |
-| `tools/browser.py`, `_browser_playwright.py`, `_browser_lynx.py` | HTML/Markdown/ARIA and subprocess results materialize; console logs accumulate; PDF download materializes, default first 10 pages is not a byte bound | No direct text spill. Python-call path meets Python caps; native function conversion has no equivalent generic cap. Screenshots/auth-state files are separate resources. |
+| `tools/python.py:TeeIO`, `_redact_cell_output`, `_cap_output`; `python_kernel.py:KernelBackend.execute` | In-process/kernel stream capture keeps bounded heads (10 MiB per stream); ordinary result/error text materializes before capping. Capped stdout/stderr/result strings pass the shell's credential-redaction policy (`GPTME_SHELL_REDACT_SECRETS`) before the inline preview and post-materialization spill. Kernel/direct-call error text is redacted at its insertion point. `TeeIO` streaming spills buffer complete LF-delimited lines before redaction, so credentials split across writes remain recognizable. With redaction enabled, a line exceeding the 1 Mi-character sanitation window is omitted in its entirety through its next LF (or EOF), with an explicit marker; the preview then says **partial output saved**. Disabling redaction retains raw streaming output without line omissions. Spill creation/write failures are best-effort and do not stop cell execution. Returned Message paths differ | Redaction is the shell's heuristic, not a general secret scanner, and it cannot unsee a value already written by a live tee. Overlong-line omission means the retained file is not always a full representation of the captured output. Capture-marker byte counts describe raw observed capture bytes, not the sanitized file's size. Streaming redaction uses the policy known at write time: a value that only later becomes a live secret-named environment value is already on disk, so the retained file can hold a value the end-of-execution preview redacts. A retained unterminated line is redacted at stream `finish`, not while it streams. Live tee can show more than transcript. Sandbox Docker communicate / Wasmtime file read can materialize output before clipping. |
+| `tools/gh.py:execute_gh`, `util/gh.py` | Subprocess capture buffers before native parsing. Native run view extracts/clips failure sections; PR thread bodies also clipped; oversized passthrough stdout, and a failed call's truncated streams, spill to the conversation's `tool-outputs/gh/` (best-effort, no logdir means no spill). Passthrough stdout/stderr passes the shell's credential-redaction policy (`GPTME_SHELL_REDACT_SECRETS`) before both the inline preview and the saved file | No archival guarantee. Redaction is the shell's heuristic, not a general secret scanner. Re-fetch requires credentials/network and may return changed state; successful passthrough stderr is not yielded. |
+| `tools/mcp_adapter.py:create_mcp_execute_function`, resource/prompt helpers | Loaded tool conversion joins every content item with newlines (text verbatim, other content as placeholders), as resources do. The joined result is bounded at `GPTME_MCP_MAX_OUTPUT_CHARS` (default 100k characters) to head and tail | Full joined text spills to `tool-outputs/` only when a conversation logdir exists; the bound applies either way. Transport limits are external. First text can enter debug logging. Advisory MCP roots are not sandboxing. |
+| `tools/browser.py`, `_browser_playwright.py`, `_browser_lynx.py` | HTML/Markdown/ARIA and subprocess results materialize; console logs accumulate; PDF download materializes, default first 10 pages is not a byte bound. Since #5034, public string results are bounded at `GPTME_BROWSER_MAX_OUTPUT_CHARS` (default 100k) to head and tail on every call path, and spill to `tool-outputs/browser/` when a logdir exists | Post-materialization spill, not streaming; page content still materializes first. External content, not redacted. Screenshots/auth-state files are separate resources. |
 | `tools/read.py:_read_one`, `_read_text_bounded`, `_read_line_range` | Whole-file text limited to 1 MiB; ranges have rendered-byte bounds/continuation. Conditional relevance pruning saves selected pre-prune text | Saved selection is not necessarily the whole input. Original file may change later. `GPTME_READ_ROOT` confines resolved paths; default absolute-path access is broader. |
-| `tools/tmux.py:_capture_pane`, `_truncate_output` | Captures scrollback into RAM, then 50 head / 150 tail lines; native inspect/wait can spill to user-cache-root tmux-output | No byte cap; new/send paths do not supply spill logdir. Pane history may already have lost older output. Cache spill is not conversation-owned. |
-| `tools/autocompact/engine.py`, `create_tool_result_summary` | Saves received message text when logdir exists, then replaces with pointer; master-log references are another mechanism | Cannot recover upstream omissions or prevent initial allocations. Without logdir it can remove text without a saved file. |
+| `tools/tmux.py:_capture_pane`, `_truncate_output` | Captures scrollback into RAM, then 50 head / 150 tail lines and a 40k-character bound on retained pane content (the truncation marker is extra). Every pane-reading command (new-session, send-keys, inspect-pane, wait) spills the full capture to the conversation's `tool-outputs/tmux/` when a logdir exists | Saved file is the scrollback tmux still held: history beyond `history-limit` was never captured, and the marker says "captured scrollback", not full output. No logdir means no spill (no user-cache fallback). Pane text passes the shell's credential-redaction policy (`GPTME_SHELL_REDACT_SECRETS`) before both the inline preview and the saved file. Capture joins terminal soft wraps but preserves real newlines; multiline credentials and arbitrary terminal formatting are not guaranteed to be recognized. This is the shell's heuristic, not a general secret scanner. |
+| `tools/autocompact/engine.py`, `create_tool_result_summary` | Saves received message text when logdir exists, then replaces with pointer; master-log references are another mechanism | Cannot recover upstream omissions or prevent initial allocations. Without logdir, or when the save fails, the replacement says the text was removed and not saved (it never names a file that does not exist); compaction continues. |
 | CLI/TUI and shared `ToolUse.execute` | Tool/call results can be collected before persistence. CLI transcript stores canonical message; TUI folding is display-only; TUI stdout/stderr also append to tui.log | No universal bounded capture or sanitation layer. A tool crash before step persistence can precede recording. TUI log is not output_storage. |
 | Server | Tool results collected and emitted as tool_output/message events; conversation transcript remains canonical | Event-count bound is not a byte bound. Existing authenticated `GET /api/v2/conversations/<id>/files/<filepath>` can serve logdir-relative tool-outputs, subject to resolved containment; workspace fallback also exists. Endpoint serves bytes, not newly redacted text. |
 | ACP / gptme MCP server | ACP forwards message text, not file-transfer handles; MCP server joins tool output | No verified artifact transfer bridge or universal cap. ACP adapter does not enforce Message.hide as an access boundary. |
 | `tools/recall.py:_lookup_master_result` | Stable current-master-log message positions, paged character retrieval | Recovers what was recorded, not omitted process bytes or missing spill files. A recall result ID is not a filesystem resource ID. |
 
-Adjacent process paths are not covered by shell's contract: `tools/watch.py`
-`_poll_until` uses communicate before emitting a 500-character condition preview;
-`_poll_run` keeps a 1,000-character tail; `_poll_stream` bounds event count but
-accumulates partial-line text separately. `tools/convert.py` also uses subprocess
-capture before reporting diagnostics. Neither offers a general output_storage
-spool. Inventory/adoption is separate from the direct-job pilot; do not duplicate
+`tools/watch.py:_poll_run` now feeds the existing shell capture before RAM
+eviction: merged stdout/stderr uses private `shell-jobs/watch-<uuid>` streams
+and a receipt, the same sanitation, bounded queue, 32 MiB stream and 128 MiB
+conversation quotas, and a 1,000-character sanitized completion tail. Recovery
+markers distinguish complete, partial and unavailable capture. Cancellation,
+deadline expiry and a bounded post-exit drain finalize partial receipts; a
+cancelled watch still emits no wake. The worker inherits the initiating context
+so sanitation uses that conversation's configuration. The spool is not registered
+as a shell background job and does not generate a duplicate completion event.
+
+Other process paths retain separate contracts: `_poll_until` drains bounded
+500-character probe previews without full retention; `_poll_stream` bounds its
+line window and event queue without a general spool. `tools/convert.py` still
+uses subprocess capture before reporting diagnostics (oversized failure
+diagnostics are saved since #5039). This adapter does not
+change those paths or the shell/tmux/browser preview-size policy. Do not duplicate
 the bounded watch-probe work in gptme/gptme#4639.
 
 Credential guardrails before execution are useful but are not universal output
@@ -113,7 +184,8 @@ evidence script. These are single-sample
 mechanism observations, not latency benchmarks, model-success scores or measured
 end-to-end time-to-useful-result. External/tool-call latency remains unmeasured.
 
-A real subprocess emitted 2,340,024 ASCII characters through the direct background
+At the original inventory revision (`15f20e44c96acdd035da81213b9e9f5bb54ac98d`),
+a real subprocess emitted 2,340,024 ASCII characters through the direct background
 reader and exited 2. It retained about 1.05M characters, evicting about 1.29M
 (chunk-dependent); the saved snapshot lacked BEGIN-MARKER and explicitly reported
 loss. There was no path before the first snapshot. Reader capture took about
@@ -165,10 +237,16 @@ with an explicit redaction/representation-loss marker. Never spill uncertain raw
 bytes merely to claim losslessness. Original raw bytes need an explicit policy
 and are not a default second copy of secrets.
 
-Proposed first limits: retain the foreground combined 32 MiB output ceiling;
-apply a configurable 32 MiB combined retained-stream ceiling to direct jobs,
-plus a 128 MiB conversation allowance for new spools. These are conservative
-starting proposals, not measured optimal defaults. On quota/storage failure,
+The original proposal was a configurable combined 32 MiB retained-stream ceiling
+for direct jobs. The shipped implementation (#4856) instead uses a fixed
+32 MiB **per-stream** spool ceiling (`_SPOOL_STREAM_QUOTA`) and a shared
+128 MiB conversation allowance (`_SPOOL_CONVERSATION_QUOTA`) in
+`tools/shell_background.py`. A two-stream job can therefore retain up to 64 MiB,
+subject to the conversation allowance; omission markers consume part of each
+stream ceiling. The foreground combined raw-read ceiling is separate (32 MiB by
+default, configurable through `GPTME_SHELL_MAX_OUTPUT_BYTES` /
+`[shell] spool_quota_mb`).
+These limits are not measured optimal defaults. On quota/storage failure,
 stop persistence, retain bounded preview, and mark partial/failed with the known
 retained boundary; continue draining/discarding so the child cannot deadlock.
 Writer backpressure must also be bounded: a bounded writer queue may stop
@@ -248,11 +326,69 @@ same injection-screening/access policy; local storage does not confer authority.
 Security-sensitive subprocess paths that deliberately suppress output remain
 non-spooling unless explicitly opted in under their policy.
 
+## Delivery status
+
+Checked against `origin/master`
+[`39729c5a322c549aa00d80581fe24af12e03215d`](https://github.com/gptme/gptme/commit/39729c5a322c549aa00d80581fe24af12e03215d)
+(2026-11-23). GitHub reports every PR below as merged, and each reported
+merge commit is an ancestor of that revision. Each implementation step has
+landed; this is not a claim that every proposed regression gate or deferred
+policy/transport change has shipped:
+
+| Step | Merged PRs |
+| --- | --- |
+| 0. Inventory, evidence script, contract | #4665 |
+| 1. Safe writer + honest receipt | #4782 (writer); receipt metadata with #4856, #4947, #5033 |
+| 2. Direct background spool | #4826 (launch-time spool), #4855 + #4856 (queue, quota, receipt, byte cursors), #5033 (raw pipe-byte counters) |
+| 3. Foreground/promotion convergence | #4880 (promotion adopts capture), #5022 (foreground budget spool below the soft timeout) |
+| 4. Entry-point adapters | Python/kernel overflow spill (#4967) and redaction (#5075); gh (#4966, #5013, #5086); browser (#5034); tmux (#5037, #5048); convert (#5039); watch-run (#5040); autocompact save-failure honesty (#5048); MCP bound and spill (#4925) |
+
+`scripts/measure_output_capture.py` at that revision, same 2,340,024-character
+child (exit 2): 1,294,336 characters still evicted from the direct reader's RAM
+buffer, but `live_path_at_reader_start` is set, `direct_log_has_begin: true`,
+`direct_preview_reports_loss: true`, `promoted_final_has_begin_and_end: true`,
+`final_survives_later_snapshot: true`. The measured hole that motivated this
+design (prefix lost, no path before the first read) is closed.
+
+To independently check the merge map in a fetched checkout (requires GitHub
+access), query the merge commit and check its ancestry against the pinned
+revision, not a moving `origin/master`:
+
+```sh
+revision=39729c5a322c549aa00d80581fe24af12e03215d
+for pr in 4665 4782 4826 4855 4856 4947 5033 4880 5022 4967 5075 4966 5013 5086 5034 5037 5048 5039 5040 4925; do
+    sha=$(gh pr view "$pr" --repo gptme/gptme --json mergeCommit --jq '.mergeCommit.oid') || exit 1
+    test -n "$sha" && test "$sha" != null && git merge-base --is-ancestor "$sha" "$revision" || exit 1
+    printf '#%s %s merged before %s\n' "$pr" "$sha" "$revision"
+done
+```
+
+The measurement is reproducible offline with the Python command in *Evidence*
+above; it emits JSON with `revision`, `workflows` and `jobs`. The four booleans
+quoted here and a non-null live path are assertions in the script, not manually
+inferred results. Eviction counts can vary with reader chunk boundaries; they
+are a sample, not a regression threshold. The old no-spool subprocess sample
+in *Evidence* is explicitly historical, not the behavior at this revision.
+
+Deliberately left open, tracked outside this contract:
+
+- **watch-until probe retention:** gptme/gptme#4641 (do not duplicate #4639).
+- **Preview-size default flip:** a separate policy change. The fixture table
+  above shows byte savings, not improved agent task success.
+- **ACP/sandbox artifact transfer:** stays unavailable until a bounded transfer
+  is tested; a host path is not a remote handle.
+- **Agent-level selective-retrieval benchmark:** ruled out as paid benchmarking
+  in the request.
+- **Redaction on read/MCP/browser/convert/autocompact spills:** these save what
+  they were given. `read` returns a file the model asked for; MCP and browser
+  return external content; autocompact saves text that was already in the
+  conversation. Redaction applies where gptme runs a local command (shell,
+  tmux, python, gh).
+
 ## Small implementation sequence and regression gates
 
-This PR delivers the inventory, reproducible evidence script and contract.
-Implementation defaults below await maintainer agreement; broad rollout is not
-implied by existing tests passing.
+The original sequence from #4665, kept as the record of each step's regression
+gates. Delivery status is above.
 
 1. **Safe existing writer + honest receipt.** Harden output_storage creation,
    containment/private permissions and atomic whole-text publication without

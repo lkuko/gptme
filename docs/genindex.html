@@ -610,6 +610,7 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -710,6 +711,7 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -722,6 +724,10 @@ window.runMermaid = runMermaid;</script>
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -1011,6 +1017,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    --budget
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-budget">gptme-cloud-run command line option</a>
+</li>
+      </ul></li>
+      <li>
     --check
 
       <ul>
@@ -1189,6 +1202,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    --idempotency-key
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-idempotency-key">gptme-cloud-run command line option</a>
+</li>
+      </ul></li>
+      <li>
     --include-deprecated
 
       <ul>
@@ -1253,6 +1273,12 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="cli/agents.html#cmdoption-gptme-agent-scan-json">gptme-agent-scan command line option</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-cancel-json">gptme-cloud-cancel command line option</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-json">gptme-cloud-run command line option</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-status-json">gptme-cloud-status command line option</a>
 </li>
         <li><a href="cli/evaluation.html#cmdoption-gptme-dataset-stats-json">gptme-dataset-stats command line option</a>
 </li>
@@ -1389,6 +1415,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    --max-turns
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-max-turns">gptme-cloud-run command line option</a>
+</li>
+      </ul></li>
+      <li>
     --min-commits
 
       <ul>
@@ -1407,6 +1440,8 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="cli/gptme.html#cmdoption-gptme-m">gptme command line option</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-model">gptme-cloud-run command line option</a>
 </li>
         <li><a href="cli/evaluation.html#cmdoption-gptme-eval-m">gptme-eval command line option</a>
 </li>
@@ -1454,6 +1489,8 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="cli/setup.html#cmdoption-gptme-auth-login-no-browser">gptme-auth-login command line option</a>
+</li>
+        <li><a href="cli/setup.html#cmdoption-gptme-auth-openrouter-no-browser">gptme-auth-openrouter command line option</a>
 </li>
       </ul></li>
       <li>
@@ -1545,6 +1582,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    --out
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-fetch-out">gptme-cloud-fetch command line option</a>
+</li>
+      </ul></li>
+      <li>
     --output
 
       <ul>
@@ -1584,8 +1628,6 @@ window.runMermaid = runMermaid;</script>
         <li><a href="cli/evaluation.html#cmdoption-gptme-eval-p">gptme-eval command line option</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     --path
 
@@ -1595,11 +1637,20 @@ window.runMermaid = runMermaid;</script>
         <li><a href="cli/gptme-util.html#cmdoption-gptme-util-context-tree-path">gptme-util-context-tree command line option</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     --platform
 
       <ul>
         <li><a href="cli/agents.html#cmdoption-gptme-service-init-platform">gptme-service-init command line option</a>
+</li>
+      </ul></li>
+      <li>
+    --poll
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-poll">gptme-cloud-run command line option</a>
 </li>
       </ul></li>
       <li>
@@ -1621,6 +1672,8 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="cli/gptme.html#cmdoption-gptme-profile">gptme command line option</a>
+</li>
+        <li><a href="cli/gptme-mcp-server.html#cmdoption-gptme-mcp-server-profile">gptme-mcp-server command line option</a>
 </li>
       </ul></li>
       <li>
@@ -1645,9 +1698,18 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    --ref
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-ref">gptme-cloud-run command line option</a>
+</li>
+      </ul></li>
+      <li>
     --repo
 
       <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-repo">gptme-cloud-run command line option</a>
+</li>
         <li><a href="cli/evaluation.html#cmdoption-gptme-dataset-export-r">gptme-dataset-export command line option</a>
 </li>
         <li><a href="cli/evaluation.html#cmdoption-gptme-dataset-stats-r">gptme-dataset-stats command line option</a>
@@ -1714,6 +1776,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    --shell
+
+      <ul>
+        <li><a href="cli/gptme-util.html#cmdoption-gptme-util-completions-shell">gptme-util-completions command line option</a>
+</li>
+      </ul></li>
+      <li>
     --show-hidden
 
       <ul>
@@ -1762,6 +1831,8 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="cli/gptme.html#cmdoption-gptme-system">gptme command line option</a>
+</li>
+        <li><a href="cli/evaluation.html#cmdoption-gptme-eval-system">gptme-eval command line option</a>
 </li>
         <li><a href="cli/gptme-util.html#cmdoption-gptme-util-llm-generate-system">gptme-util-llm-generate command line option</a>
 </li>
@@ -1820,6 +1891,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    --token
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-token">gptme-cloud command line option</a>
+</li>
+      </ul></li>
+      <li>
     --tool-format
 
       <ul>
@@ -1865,6 +1943,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    --ttl
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-ttl">gptme-cloud-run command line option</a>
+</li>
+      </ul></li>
+      <li>
     --url
 
       <ul>
@@ -1873,6 +1958,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="cli/setup.html#cmdoption-gptme-auth-logout-url">gptme-auth-logout command line option</a>
 </li>
         <li><a href="cli/setup.html#cmdoption-gptme-auth-status-url">gptme-auth-status command line option</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-url">gptme-cloud command line option</a>
 </li>
       </ul></li>
       <li>
@@ -1933,6 +2020,20 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="cli/gptme-util.html#cmdoption-gptme-util-models-list-vision">gptme-util-models-list command line option</a>
+</li>
+      </ul></li>
+      <li>
+    --voice
+
+      <ul>
+        <li><a href="cli/gptme-server.html#cmdoption-gptme-server-serve-voice">gptme-server-serve command line option</a>
+</li>
+      </ul></li>
+      <li>
+    --wait
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-wait">gptme-cloud-run command line option</a>
 </li>
       </ul></li>
       <li>
@@ -2201,6 +2302,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="api/core.html#gptme.codeblock.Codeblock.__init__">__init__() (gptme.codeblock.Codeblock method)</a>
 
       <ul>
+        <li><a href="api/core.html#gptme.codeblock.UnterminatedHeredoc.__init__">(gptme.codeblock.UnterminatedHeredoc method)</a>
+</li>
         <li><a href="api/commands.html#gptme.commands.CommandContext.__init__">(gptme.commands.CommandContext method)</a>
 </li>
         <li><a href="api/config.html#gptme.config.AgentConfig.__init__">(gptme.config.AgentConfig method)</a>
@@ -2271,6 +2374,8 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="api/memory.html#gptme.memory.RecallResult.__init__">(gptme.memory.RecallResult method)</a>
 </li>
+        <li><a href="api/core.html#gptme.message.CheckoutTrustMetadata.__init__">(gptme.message.CheckoutTrustMetadata method)</a>
+</li>
         <li><a href="api/core.html#gptme.message.Message.__init__">(gptme.message.Message method)</a>
 </li>
         <li><a href="api/plugins.html#gptme.plugins.GptmePlugin.__init__">(gptme.plugins.GptmePlugin method)</a>
@@ -2302,6 +2407,10 @@ window.runMermaid = runMermaid;</script>
         <li><a href="tools/watch.html#gptme.tools.watch.WatchSnapshot.__init__">(gptme.tools.watch.WatchSnapshot method)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/core.html#gptme.message.CheckoutTrustMetadata.__new__">__new__() (gptme.message.CheckoutTrustMetadata class method)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -2351,6 +2460,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="api/memory.html#gptme.memory.MemoryStore.check_index">check_index() (gptme.memory.MemoryStore method)</a>
 </li>
       <li><a href="api/config.html#gptme.config.check_project_shell_trust">check_project_shell_trust() (in module gptme.config)</a>
+</li>
+      <li><a href="api/core.html#gptme.message.CheckoutTrustMetadata">CheckoutTrustMetadata (class in gptme.message)</a>
 </li>
       <li><a href="api/core.html#gptme.codeblock.Codeblock">Codeblock (class in gptme.codeblock)</a>
 </li>
@@ -2471,6 +2582,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="api/prompts.html#gptme.prompts.find_agent_files_in_tree">find_agent_files_in_tree() (in module gptme.prompts)</a>
 </li>
+      <li><a href="api/core.html#gptme.codeblock.find_unterminated_heredocs">find_unterminated_heredocs() (in module gptme.codeblock)</a>
+</li>
       <li><a href="api/core.html#gptme.logmanager.LogManager.fork">fork() (gptme.logmanager.LogManager method)</a>
 </li>
       <li><a href="api/core.html#gptme.logmanager.ConversationMeta.format">format() (gptme.logmanager.ConversationMeta method)</a>
@@ -2509,6 +2622,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="api/config.html#gptme.config.Config.from_logdir">(gptme.config.Config class method)</a>
 </li>
       </ul></li>
+      <li><a href="api/core.html#gptme.codeblock.Codeblock.from_markdown">from_markdown() (gptme.codeblock.Codeblock class method)</a>
+</li>
       <li><a href="api/core.html#gptme.message.Message.from_toml">from_toml() (gptme.message.Message class method)</a>
 </li>
       <li><a href="api/config.html#gptme.config.Config.from_workspace">from_workspace() (gptme.config.Config class method)</a>
@@ -2834,6 +2949,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    gptme-auth-openrouter command line option
+
+      <ul>
+        <li><a href="cli/setup.html#cmdoption-gptme-auth-openrouter-no-browser">--no-browser</a>
+</li>
+      </ul></li>
+      <li>
     gptme-auth-status command line option
 
       <ul>
@@ -2876,6 +2998,69 @@ window.runMermaid = runMermaid;</script>
         <li><a href="cli/sessions.html#cmdoption-gptme-checkpoint-restore-arg-IDENTIFIER">IDENTIFIER</a>
 </li>
         <li><a href="cli/sessions.html#cmdoption-gptme-checkpoint-restore-arg-PATH">PATH</a>
+</li>
+      </ul></li>
+      <li>
+    gptme-cloud command line option
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-token">--token</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-url">--url</a>
+</li>
+      </ul></li>
+      <li>
+    gptme-cloud-cancel command line option
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-cancel-json">--json</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-cancel-arg-RUN_ID">RUN_ID</a>
+</li>
+      </ul></li>
+      <li>
+    gptme-cloud-fetch command line option
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-fetch-out">--out</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-fetch-arg-RUN_ID">RUN_ID</a>
+</li>
+      </ul></li>
+      <li>
+    gptme-cloud-run command line option
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-budget">--budget</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-idempotency-key">--idempotency-key</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-json">--json</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-max-turns">--max-turns</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-model">--model</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-poll">--poll</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-ref">--ref</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-repo">--repo</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-ttl">--ttl</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-wait">--wait</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-arg-PROMPT">PROMPT</a>
+</li>
+      </ul></li>
+      <li>
+    gptme-cloud-status command line option
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-status-json">--json</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-status-arg-RUN_ID">RUN_ID</a>
 </li>
       </ul></li>
       <li>
@@ -2957,6 +3142,8 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="cli/evaluation.html#cmdoption-gptme-eval-p">--parallel</a>
 </li>
+        <li><a href="cli/evaluation.html#cmdoption-gptme-eval-system">--system</a>
+</li>
         <li><a href="cli/evaluation.html#cmdoption-gptme-eval-t">--timeout</a>
 </li>
         <li><a href="cli/evaluation.html#cmdoption-gptme-eval-tool-format">--tool-format</a>
@@ -3017,6 +3204,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="cli/evaluation.html#cmdoption-gptme-eval-swebench-v">-v</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     gptme-eval-tbench command line option
 
@@ -3040,8 +3229,6 @@ window.runMermaid = runMermaid;</script>
         <li><a href="cli/evaluation.html#cmdoption-gptme-eval-tbench-v">-v</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     gptme-init command line option
 
@@ -3080,6 +3267,8 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="cli/gptme-mcp-server.html#cmdoption-gptme-mcp-server-log-level">--log-level</a>
+</li>
+        <li><a href="cli/gptme-mcp-server.html#cmdoption-gptme-mcp-server-profile">--profile</a>
 </li>
         <li><a href="cli/gptme-mcp-server.html#cmdoption-gptme-mcp-server-tools">--tools</a>
 </li>
@@ -3144,6 +3333,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="cli/gptme-server.html#cmdoption-gptme-server-serve-tools">--tools</a>
 </li>
         <li><a href="cli/gptme-server.html#cmdoption-gptme-server-serve-v">--verbose</a>
+</li>
+        <li><a href="cli/gptme-server.html#cmdoption-gptme-server-serve-voice">--voice</a>
 </li>
         <li><a href="cli/gptme-server.html#cmdoption-gptme-server-serve-watch-pid">--watch-pid</a>
 </li>
@@ -3266,6 +3457,13 @@ window.runMermaid = runMermaid;</script>
         <li><a href="cli/gptme-util.html#cmdoption-gptme-util-v">--verbose</a>
 </li>
         <li><a href="cli/gptme-util.html#cmdoption-gptme-util-v">-v</a>
+</li>
+      </ul></li>
+      <li>
+    gptme-util-completions command line option
+
+      <ul>
+        <li><a href="cli/gptme-util.html#cmdoption-gptme-util-completions-shell">--shell</a>
 </li>
       </ul></li>
       <li>
@@ -3621,15 +3819,19 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="hooks.html#gptme.hooks.init_hooks">init_hooks() (in module gptme.hooks)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/llm.html#gptme.llm.init_llm">init_llm() (in module gptme.llm)</a>
 </li>
+      <li><a href="api/core.html#gptme.logmanager.LogManager.insert_after">insert_after() (gptme.logmanager.LogManager method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/tools.html#gptme.tools.ToolSpec.is_available">is_available (gptme.tools.ToolSpec property)</a>
 </li>
       <li><a href="api/llm.html#gptme.llm.is_context_length_error">is_context_length_error() (in module gptme.llm)</a>
 </li>
       <li><a href="api/llm.html#gptme.llm.models.is_custom_provider">is_custom_provider() (in module gptme.llm.models)</a>
+</li>
+      <li><a href="api/tools.html#gptme.tools.ToolSpec.is_function_only">is_function_only (gptme.tools.ToolSpec property)</a>
 </li>
       <li><a href="api/config.html#gptme.config.MCPServerConfig.is_http">is_http (gptme.config.MCPServerConfig property)</a>
 </li>
@@ -3638,6 +3840,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="api/llm.html#gptme.llm.is_provider_error">is_provider_error() (in module gptme.llm)</a>
 </li>
       <li><a href="api/tools.html#gptme.tools.ToolSpec.is_runnable">is_runnable (gptme.tools.ToolSpec property)</a>
+</li>
+      <li><a href="api/config.html#gptme.config.MCPServerConfig.is_sse">is_sse (gptme.config.MCPServerConfig property)</a>
 </li>
       <li><a href="api/config.html#gptme.config.is_trusted">is_trusted() (in module gptme.config)</a>
 </li>
@@ -3697,6 +3901,8 @@ window.runMermaid = runMermaid;</script>
 <h2 id="M">M</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/core.html#gptme.logmanager.LogManager.map_logs">map_logs() (gptme.logmanager.LogManager method)</a>
+</li>
       <li><a href="api/llm.html#gptme.llm.mark_llm_reply_origin">mark_llm_reply_origin() (in module gptme.llm)</a>
 </li>
       <li><a href="api/core.html#gptme.logmanager.LogManager.master_log">master_log (gptme.logmanager.LogManager property)</a>
@@ -3822,6 +4028,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="context-compression.html#gptme.tools.autocompact.context_provider.DefaultContextProvider.name">(gptme.tools.autocompact.context_provider.DefaultContextProvider property)</a>
 </li>
       </ul></li>
+      <li><a href="api/llm.html#gptme.llm.EmptyStreamError.normal_finish">normal_finish (gptme.llm.EmptyStreamError property)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -3883,6 +4091,8 @@ window.runMermaid = runMermaid;</script>
     PROMPT
 
       <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-run-arg-PROMPT">gptme-cloud-run command line option</a>
+</li>
         <li><a href="cli/gptme-util.html#cmdoption-gptme-util-llm-generate-arg-PROMPT">gptme-util-llm-generate command line option</a>
 </li>
         <li><a href="cli/gptme-util.html#cmdoption-gptme-util-prompts-expand-arg-PROMPT">gptme-util-prompts-expand command line option</a>
@@ -3995,14 +4205,14 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="api/tools.html#gptme.tools.ToolSpec.register_hooks">register_hooks() (gptme.tools.ToolSpec method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/plugins.html#gptme.plugins.register_plugin_commands">register_plugin_commands() (in module gptme.plugins)</a>
 </li>
       <li><a href="api/plugins.html#gptme.plugins.register_plugin_hooks">register_plugin_hooks() (in module gptme.plugins)</a>
 </li>
       <li><a href="context-compression.html#gptme.tools.autocompact.context_provider.register_provider">register_provider() (in module gptme.tools.autocompact.context_provider)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/config.html#gptme.config.reload_config">reload_config() (in module gptme.config)</a>
 </li>
       <li><a href="api/core.html#gptme.logmanager.rename_conversation">rename_conversation() (in module gptme.logmanager)</a>
@@ -4023,8 +4233,21 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="api/prompts.html#gptme.prompts.resolve_prompt_files">resolve_prompt_files() (in module gptme.prompts)</a>
 </li>
+      <li><a href="api/core.html#gptme.logmanager.LogManager.revise">revise() (gptme.logmanager.LogManager method)</a>
+</li>
       <li><a href="api/core.html#gptme.message.Message.role">role (gptme.message.Message attribute)</a>
 </li>
+      <li>
+    RUN_ID
+
+      <ul>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-cancel-arg-RUN_ID">gptme-cloud-cancel command line option</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-fetch-arg-RUN_ID">gptme-cloud-fetch command line option</a>
+</li>
+        <li><a href="cli/agents.html#cmdoption-gptme-cloud-status-arg-RUN_ID">gptme-cloud-status command line option</a>
+</li>
+      </ul></li>
   </ul></td>
 </tr></table>
 
@@ -4051,23 +4274,23 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="api/config.html#gptme.config.SettingsConfig">SettingsConfig (class in gptme.config)</a>
 </li>
-      <li><a href="api/config.html#gptme.config.setup_config_from_cli">setup_config_from_cli() (in module gptme.config)</a>
-</li>
       <li><a href="api/config.html#gptme.config.ShellConfig">ShellConfig (class in gptme.config)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="context-compression.html#gptme.tools.autocompact.context_provider.ContextProvider.should_compress">should_compress() (gptme.tools.autocompact.context_provider.ContextProvider method)</a>
 
       <ul>
         <li><a href="context-compression.html#gptme.tools.autocompact.context_provider.DefaultContextProvider.should_compress">(gptme.tools.autocompact.context_provider.DefaultContextProvider method)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/memory.html#gptme.memory.slugify">slugify() (in module gptme.memory)</a>
 </li>
       <li><a href="api/core.html#gptme.logmanager.LogManager.snapshot_message_files">snapshot_message_files() (gptme.logmanager.LogManager method)</a>
 </li>
       <li><a href="context-compression.html#gptme.tools.autocompact.context_provider.CompactionResult.source_digest">source_digest (gptme.tools.autocompact.context_provider.CompactionResult attribute)</a>
+</li>
+      <li><a href="context-compression.html#gptme.tools.autocompact.context_provider.CompressionConfig.source_logfile">source_logfile (gptme.tools.autocompact.context_provider.CompressionConfig attribute)</a>
 </li>
       <li><a href="api/config.html#gptme.config.ShellConfig.spool_quota_mb">spool_quota_mb (gptme.config.ShellConfig attribute)</a>
 </li>
@@ -4159,10 +4382,14 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="api/commands.html#gptme.commands.unregister_command">unregister_command() (in module gptme.commands)</a>
 </li>
+      <li><a href="api/core.html#gptme.codeblock.UnterminatedHeredoc">UnterminatedHeredoc (class in gptme.codeblock)</a>
+</li>
       <li><a href="api/memory.html#gptme.memory.update_index_line">update_index_line() (in module gptme.memory)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/core.html#gptme.logmanager.LogManager.update_messages">update_messages() (gptme.logmanager.LogManager method)</a>
+</li>
       <li><a href="api/config.html#gptme.config.AgentConfig.urls">urls (gptme.config.AgentConfig attribute)</a>
 </li>
       <li><a href="api/prompts.html#gptme.prompts.use_chat_history_context">use_chat_history_context() (in module gptme.prompts)</a>

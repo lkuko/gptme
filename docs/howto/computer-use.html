@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="How to Automate GUIs with Computer Use" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/howto/computer-use.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="Use gptme to control desktop applications, automate web forms, and capture screenshots with the computer and browser tools. Prerequisites: Install the required system tools before using computer co..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="Use gptme to control desktop applications, automate web forms, and capture screenshots with the computer and browser tools. Prerequisites: Install the required system tools before using computer co..." />
 
     <title>How to Automate GUIs with Computer Use &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.34.0.html">v0.34.0</a></li>
@@ -634,7 +648,11 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#desktop-preview-on-macos">Desktop preview on macOS</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#optional-backends">Optional backends</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#validate-your-setup">Validate your setup</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#start-a-computer-use-session">Start a computer-use session</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#web-automation-structured-first">Web automation (structured-first)</a></li>
@@ -683,6 +701,27 @@ brew<span class="w"> </span>install<span class="w"> </span>cliclick
 </pre></div>
 </div>
 <p>The computer-use tool does not need Full Disk Access on macOS. Grant your terminal Screen Recording and Accessibility permissions; accessibility-first actions (<code class="docutils literal notranslate"><span class="pre">accessibility_tree</span></code>, <code class="docutils literal notranslate"><span class="pre">click_accessible_element</span></code>) drive System Events through AppleScript and may additionally prompt for Automation access.</p>
+<section id="desktop-preview-on-macos">
+<h3>Desktop preview on macOS<a class="headerlink" href="#desktop-preview-on-macos" title="Link to this heading">#</a></h3>
+<p>The <strong>Computer</strong> pane lists installed tools and checks Screen Recording and
+Accessibility separately. Opening the pane checks permissions. <strong>Start live
+preview</strong> begins capturing the connected server’s desktop about every two
+seconds. Viewing the desktop requires Screen Recording. Accessibility applies
+to control, and helpers such as <code class="docutils literal notranslate"><span class="pre">osascript</span></code> can have additional permissions.</p>
+<p>Use <strong>Request Screen Recording</strong> or <strong>Request Accessibility</strong> in the gptme
+desktop app, or open <strong>System Settings → Privacy &amp; Security</strong> on the Mac that
+runs the server. Select <strong>gptme</strong> for the bundled desktop app, or the app that
+launched <code class="docutils literal notranslate"><span class="pre">gptme-server</span></code> for a standalone server. If macOS asks you to quit and
+reopen that app after a grant, do so before using <strong>Check permissions</strong>.</p>
+<p>To verify a packaged installation, open <strong>Computer</strong> with Screen Recording
+disabled and confirm it shows <strong>Permission needed</strong> without a macOS prompt.
+Grant Screen Recording with Accessibility still off, reopen gptme if macOS asks,
+then select <strong>Start live preview</strong>. Confirm that a visible app window appears
+and updates in the pane. This exercises the bundled server and its
+<code class="docutils literal notranslate"><span class="pre">screencapture</span></code> subprocess.</p>
+</section>
+<section id="optional-backends">
+<h3>Optional backends<a class="headerlink" href="#optional-backends" title="Link to this heading">#</a></h3>
 <p>For web automation (structured ARIA snapshots), install Playwright:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Install gptme with browser support (provides the 'playwright' CLI)</span>
 pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"gptme[browser]"</span>
@@ -711,6 +750,7 @@ install the AT-SPI2 stack:</p>
 fluxbox<span class="w"> </span><span class="p">&amp;</span><span class="w">   </span><span class="c1"># or any window manager</span>
 </pre></div>
 </div>
+</section>
 </section>
 <section id="validate-your-setup">
 <h2>Validate your setup<a class="headerlink" href="#validate-your-setup" title="Link to this heading">#</a></h2>
@@ -1131,7 +1171,11 @@ clearest self-contained demonstration of what the tool can do when pointed at a 
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#desktop-preview-on-macos">Desktop preview on macOS</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#optional-backends">Optional backends</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#validate-your-setup">Validate your setup</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#start-a-computer-use-session">Start a computer-use session</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#web-automation-structured-first">Web automation (structured-first)</a></li>

@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Recovering chat message content" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/cli/gptme-util.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme-util chats read ID keeps short, one-line previews by default. Use--full for multiline message content; each message is capped at 10,000 characters by default (--max-chars accepts 1 through 10..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme-util chats read ID keeps short, one-line previews by default. Use--full for multiline message content; each message is capped at 10,000 characters by default (--max-chars accepts 1 through 10..." />
 
     <title>Recovering chat message content &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.34.0.html">v0.34.0</a></li>
@@ -635,6 +649,7 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util">gptme-util</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util-completions">completions</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util-context">context</a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util-context-files">files</a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util-context-git">git</a></li>
@@ -728,6 +743,25 @@ position-based read, these coordinates assume the history has not been edited.</
 <dd><p>Enable verbose output.</p>
 </dd></dl>
 
+<section id="gptme-util-completions">
+<h3>completions<a class="headerlink" href="#gptme-util-completions" title="Link to this heading">#</a></h3>
+<p>Install or update shell completions for gptme’s Click CLIs.</p>
+<p class="rubric">Usage</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>gptme-util<span class="w"> </span>completions<span class="w"> </span><span class="o">[</span>OPTIONS<span class="o">]</span>
+</pre></div>
+</div>
+<p class="rubric">Options</p>
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-gptme-util-completions-shell">
+<span class="sig-name descname"><span class="pre">--shell</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;shell&gt;</span></span><a class="headerlink" href="#cmdoption-gptme-util-completions-shell" title="Link to this definition">#</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Options<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bash | zsh | fish</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
 <section id="gptme-util-context">
 <h3>context<a class="headerlink" href="#gptme-util-context" title="Link to this heading">#</a></h3>
 <p>Commands for context generation.</p>
@@ -1422,6 +1456,7 @@ Use –all to include unavailable tools as well.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util">gptme-util</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util-completions">completions</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util-context">context</a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util-context-files">files</a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#gptme-util-context-git">git</a></li>

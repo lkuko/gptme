@@ -26,6 +26,66 @@ frontend process or CORS configuration is required.
 
 For more CLI options, see the :doc:`CLI reference <cli/gptme-server>`.
 
+A2A behind an authenticated proxy
+---------------------------------
+
+The Agent2Agent card is at ``/.well-known/agent-card.json`` and JSON-RPC
+``SendMessage`` / ``GetTask`` at ``/api/a2a``. Local callers retain the normal
+server bearer authentication. Peer headers do not authenticate a caller.
+
+For an isolated ingress that authenticates peers, overwrites their headers,
+and prevents direct access to the server, operators may explicitly enable:
+
+* ``GPTME_TRUST_PROXY_HEADERS=true``: use ``X-Forwarded-Prefix`` for card
+  discovery. It must match ``/api/v1/instances/<id>`` with one ASCII
+  alphanumeric/underscore/hyphen ID segment. Invalid or conflicting mounts
+  return HTTP 400. Genuine WSGI ``SCRIPT_NAME`` mounts work independently.
+  This does not enable forwarded-host or forwarded-protocol trust.
+* ``GPTME_A2A_TRUST_PEER_HEADERS=true``: trust the proxy's
+  ``X-A2A-Peer-Grant-Id`` (1–128 ASCII alphanumeric/underscore/hyphen
+  characters). A peer can read/resume only its own tasks; requests without a
+  peer grant remain instance-owner requests. Owner authorization does not
+  reassign a peer-owned task: resuming that task through A2A still acquires
+  capacity against its original grant, including when the owner resumes it.
+  The proxy must strip peer identity headers from owner requests and overwrite
+  them on peer requests.
+* ``GPTME_A2A_MAX_ACTIVE_TASKS_PER_GRANT``: positive integer, default ``1``.
+  A SQLite ledger in the logs root atomically reserves capacity before work
+  starts. Timeout/disconnect, tool approval and continued background work do
+  not release capacity. A terminal resume reacquires a slot. Completion is
+  reconciled from the worker's terminal event, not an idle HTTP connection.
+  Tool execution is not auto-approved: the instance owner must approve waiting
+  tools through the normal server UI/API. Registered peer sessions awaiting
+  approval are retained by idle cleanup so owner approval can finish the task.
+  Peers cannot approve their own tools through A2A. A terminal task that is busy
+  with an unrelated owner turn rejects peer resume before reserving capacity.
+
+Both trust switches default off. Never enable peer-header trust on a server
+reachable outside the authenticating proxy. This is not a replacement for
+network isolation, proxy authentication, scopes or grant revocation. Peer work
+uses the instance's existing execution permissions and budget.
+
+All A2A requests consult ``a2a-reservations.sqlite3`` for ownership consistency,
+including instance-owner requests with peer-header trust disabled. Both trust
+switches default off, but this storage requirement is unconditional: the logs
+root must be writable and ledger initialization takes a bounded SQLite write
+lock, even for task reads. Contention can delay or reject owner requests as well
+as peer requests; disabling peer-header trust does not bypass ledger checks.
+Keep the logs root and ``a2a-reservations.sqlite3`` on durable local storage.
+Active reservations survive restart and fail closed when worker completion is
+unknown; creating a viewer session is not completion evidence. Operators must
+verify a stopped task before explicitly repairing its retained reservation;
+there is no automatic TTL release. Missing/corrupt ownership records deny A2A
+access for both peers and the instance owner rather than exposing another task
+or bypassing reservation accounting. The owner retains normal conversation
+access through the non-A2A API for inspection and repair. SQLite operational
+failures (such as a busy or read-only ledger) instead return an internal error;
+callers must not treat storage unavailability as proof that a task is missing.
+An invalid/nonpositive
+active-task limit fails peer admission closed with an internal error; operators
+must correct that environment setting before retrying. This change does not
+enable any platform peer grants or alter egress policy.
+
 .. _server-preview-guidance:
 
 Teaching agents about app previews
@@ -247,6 +307,12 @@ to that UI's origin and enable the Compose ``--cors-origin`` command.
    to hang until each full response is ready, instead of streaming token by
    token.
 
+   ``X-Forwarded-Proto`` matters too: the server uses it to mark the auth
+   cookie ``Secure`` and to recognize ``https://`` requests from the bundled UI
+   as same-origin. Keep ``Host`` set to the hostname (and port, if it is not
+   the default) that browsers use, or cookie-authenticated uploads from the UI
+   are rejected as cross-origin.
+
 **Local-only access.** If you only want the server reachable from the host
 itself (for example, behind a VPN or an SSH tunnel), skip the proxy entirely and
 keep the default loopback bind — open an SSH tunnel from your client with
@@ -310,8 +376,11 @@ regardless of bind address. Loopback is a transport boundary, not an identity
 boundary: another local process must not gain shell and config access merely by
 reaching ``127.0.0.1``. A small set of public routes remain unauthenticated: the
 API root (``/api/v2``), version info (``/api/v2/version``), config metadata
-(``/api/v2/config``), Prometheus metrics (``/api/v0/metrics``), and the API
-documentation at ``/api/docs/``. Set ``GPTME_SERVER_TOKEN`` to a fixed value;
+(``/api/v2/config``), Prometheus metrics (``/api/v0/metrics``), the liveness
+probe (``/api/v2/server/health``, which reports session counts, an overall
+health level, and each slot's short ID, whether it is generating, and its
+elapsed generation time when known), and the API documentation at
+``/api/docs/``. Set ``GPTME_SERVER_TOKEN`` to a fixed value;
 if unset the server generates one and prints it at startup.
 
 - ``GPTME_DISABLE_AUTH`` disables bearer checks entirely
@@ -347,11 +416,33 @@ server access:
 A malicious web page cannot send credentialed cross-origin JSON requests
 to the local server because the browser's CORS preflight blocks them: the
 server does not return ``Access-Control-Allow-Origin`` headers for arbitrary
-origins (only for the configured ``--cors-origin``). Plain forms can POST
-without CORS, but cannot set ``Content-Type: application/json``, so the
-server rejects them as malformed.
+origins (only for the configured ``--cors-origin``).
 
-**2. DNS Rebinding**
+Preflight alone is not enough. ``multipart/form-data`` and ``text/plain``
+requests need no preflight, and the ``SameSite=Lax`` auth cookie is still sent
+by *same-site* pages, which includes any other port on the same host (for
+example an agent-started dev server on ``http://127.0.0.1:8888``). So every
+state-changing request (``POST``/``PUT``/``PATCH``/``DELETE``) authenticated
+only by the cookie is checked if it includes an ``Origin`` or ``Referer``.
+The server checks ``Origin`` first and falls back to ``Referer`` if ``Origin``
+is absent. If the source does not match the server's own origin or a named
+``--cors-origin``, the server returns ``403``. Requests with neither source
+header are allowed for non-browser clients. Requests with an
+``Authorization`` header are also exempt from this check, since a forged
+browser request cannot set one; an empty or invalid bearer token is rejected
+rather than falling back to the cookie.
+
+**2. Clickjacking**
+
+The bundled UI is served with ``X-Frame-Options: SAMEORIGIN`` and
+``Content-Security-Policy: frame-ancestors 'self'`` (plus any named
+``--cors-origin``), so other origins cannot frame an authenticated UI.
+
+The public ``/api/docs/`` page loads Swagger UI from unpkg pinned with
+Subresource Integrity and a restrictive Content-Security-Policy, so a
+compromised CDN cannot run script on the origin that owns the auth cookie.
+
+**3. DNS Rebinding**
 
 A malicious site can re-resolve its hostname to ``127.0.0.1`` after the page
 loads and thereby bypass CORS. Bearer authentication still blocks access to
@@ -369,6 +460,19 @@ Host-header validation as defense in depth.
 - *Protecting one user from another on a shared server:* gptme-server is
   single-user by design. Multi-user setups must gate access at the network
   or OS level.
+
+- *A deliberately acting tool granting itself saved approval:* "Accept for this
+  session" keeps its record outside the conversation log and config, so an
+  accidental ``approval_policy = "session"`` write in ``config.toml`` cannot
+  grant consent. It is **not a security boundary** against a tool running as
+  the same user: that tool can read the conversation nonce, forge the record,
+  or rewrite the installed gptme code. Closing this requires a separate user or
+  a filesystem sandbox or container for tool processes. gptme does not enable
+  that by default, so normal CLI and unsandboxed server behavior keeps the
+  server user's access to logs, config, server state, and installed code.
+  ``GPTME_SANDBOX`` does not close it: no backend confines file tools such as
+  ``save``, ``append``, ``patch``, and ``read``, which run inside the server
+  process (see :doc:`security`).
 
 .. _server:workspace-patch:
 

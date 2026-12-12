@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Browser" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/tools/browser.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme includes a browser tool that lets the assistant load pages, read their content, take screenshots, and interact with web pages. Tools to let the assistant control a browser, including: loading..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme includes a browser tool that lets the assistant load pages, read their content, take screenshots, and interact with web pages. Tools to let the assistant control a browser, including: loading..." />
 
     <title>Browser &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.34.0.html">v0.34.0</a></li>
@@ -1299,8 +1313,9 @@ localStorage from login survive. <code class="docutils literal notranslate"><spa
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>url_or_path</strong> – URL or local path to PDF file</p></li>
-<li><p><strong>output_dir</strong> – Directory to save images (default: creates temp directory)</p></li>
+<li><p><strong>url_or_path</strong> – URL or local path to PDF file (relative to the session workspace)</p></li>
+<li><p><strong>output_dir</strong> – Directory to save images, relative to the session workspace
+(default: creates temp directory)</p></li>
 <li><p><strong>pages</strong> – Optional tuple of (first_page, last_page) to convert (1-indexed).
 If None, converts all pages.</p></li>
 <li><p><strong>dpi</strong> – Resolution for output images (default: 150)</p></li>
@@ -1601,7 +1616,7 @@ A patched build such as <a class="reference external" href="https://camoufox.com
 is a drop-in replacement that passes most fingerprint checks.</p>
 <p><strong>By absolute path:</strong></p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">export</span><span class="w"> </span><span class="nv">GPTME_BROWSER_ENGINE</span><span class="o">=</span>/usr/local/bin/camoufox-runner
-gptme<span class="w"> </span><span class="s2">"read https://bot-detection-test.vercel.app"</span>
+gptme<span class="w"> </span><span class="s2">"read https://bot.sannysoft.com"</span>
 </pre></div>
 </div>
 <p><strong>By executable name on $PATH:</strong></p>
@@ -1655,8 +1670,7 @@ is compatible with the Playwright version in use.</p></li>
 <section id="cdp-mode-gptme-browser-cdp-url">
 <h2>CDP mode (<code class="docutils literal notranslate"><span class="pre">GPTME_BROWSER_CDP_URL</span></code>)<a class="headerlink" href="#cdp-mode-gptme-browser-cdp-url" title="Link to this heading">#</a></h2>
 <p>Connect to an already-running Chromium-based browser over the Chrome DevTools
-Protocol instead of launching a new one.  Useful when you want to reuse an
-existing authenticated browser session.</p>
+Protocol instead of launching a new one.  Useful when you want gptme to reuse an existing browser process.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Start Chrome/Chromium with remote debugging</span>
 chromium<span class="w"> </span>--remote-debugging-port<span class="o">=</span><span class="m">9222</span>
 
@@ -1670,6 +1684,16 @@ gptme<span class="w"> </span><span class="s2">"read https://example.com"</span>
 <p>CDP only works with Chromium-based browsers.  <code class="docutils literal notranslate"><span class="pre">GPTME_BROWSER_ENGINE</span></code>
 is ignored in CDP mode.</p>
 </div>
+<p>CDP connections use an isolated context by default, including over LAN or
+container networks. For a trusted, dedicated hosted session that only
+supports its default context, explicitly set
+<code class="docutils literal notranslate"><span class="pre">GPTME_BROWSER_CDP_USE_DEFAULT_CONTEXT=1</span></code> alongside the endpoint in the
+process environment. Only the first conversation
+may borrow that context. Navigation errors discard the affected tab; the same
+conversation can open another. Explicitly closing the session retires the
+lease because the provider can retain browser state. Start a fresh dedicated
+provider session and gptme process to browse again after an explicit close.
+Saving or restoring browser state is unsupported in this mode.</p>
 </section>
 <section id="session-persistence-gptme-browser-storage-state">
 <h2>Session persistence (<code class="docutils literal notranslate"><span class="pre">GPTME_BROWSER_STORAGE_STATE</span></code>)<a class="headerlink" href="#session-persistence-gptme-browser-storage-state" title="Link to this heading">#</a></h2>

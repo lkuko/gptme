@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="CLI" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/cli.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme ships a set of command-line tools. Most of the time you only need gptme itself; the others cover setup, utilities, agents, and evaluation. Every tool accepts--help, and the reference pages li..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme ships a set of command-line tools. Most of the time you only need gptme itself; the others cover setup, utilities, agents, and evaluation. Every tool accepts--help, and the reference pages li..." />
 
     <title>CLI &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -634,6 +648,7 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shell-completions">Shell completions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#common-invocations">Common invocations</a></li>
 </ul>
             </nav>
@@ -670,6 +685,7 @@ itself; the others cover setup, utilities, agents, and evaluation. Every tool ac
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">gptme-agent</span></code> — create and manage autonomous agents; see <a class="reference internal" href="agents.html"><span class="doc">Agents</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">gptme-service</span></code> — scaffold a persistent headless agent as a systemd or launchd service.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gptme-cloud</span></code> — run a prompt in a gptme.ai ephemeral sandbox and fetch the patch.</p></li>
 </ul>
 <p><strong>Setup and diagnostics</strong> (<a class="reference internal" href="cli/setup.html"><span class="doc">reference</span></a>)</p>
 <ul class="simple">
@@ -701,7 +717,7 @@ itself; the others cover setup, utilities, agents, and evaluation. Every tool ac
 <li><p><a class="reference internal" href="cli/gptme-server.html"><span class="doc">gptme-server</span></a> — web UI and REST API server</p></li>
 <li><p><a class="reference internal" href="cli/gptme-tui.html"><span class="doc">gptme-tui</span></a> — terminal UI</p></li>
 <li><p><a class="reference internal" href="cli/gptme-util.html"><span class="doc">Recovering chat message content</span></a> — utilities (chats, models, memory, tools, …)</p></li>
-<li><p><a class="reference internal" href="cli/agents.html"><span class="doc">Agents</span></a> — <code class="docutils literal notranslate"><span class="pre">gptme-agent</span></code> and <code class="docutils literal notranslate"><span class="pre">gptme-service</span></code></p></li>
+<li><p><a class="reference internal" href="cli/agents.html"><span class="doc">Agents</span></a> — <code class="docutils literal notranslate"><span class="pre">gptme-agent</span></code>, <code class="docutils literal notranslate"><span class="pre">gptme-service</span></code> and <code class="docutils literal notranslate"><span class="pre">gptme-cloud</span></code></p></li>
 <li><p><a class="reference internal" href="cli/gptme-mcp-server.html"><span class="doc">gptme-mcp-server</span></a> — expose gptme tools over MCP</p></li>
 <li><p><a class="reference internal" href="cli/setup.html"><span class="doc">Setup and Diagnostics</span></a> — onboarding, auth, init, tutorial, doctor</p></li>
 <li><p><a class="reference internal" href="cli/sessions.html"><span class="doc">Sessions</span></a> — status, resume, checkpoint, stats</p></li>
@@ -709,6 +725,51 @@ itself; the others cover setup, utilities, agents, and evaluation. Every tool ac
 </ul>
 <div class="toctree-wrapper compound">
 </div>
+<section id="shell-completions">
+<h2>Shell completions<a class="headerlink" href="#shell-completions" title="Link to this heading">#</a></h2>
+<p>Install or refresh completions without starting a chat:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gptme-util<span class="w"> </span>completions<span class="w"> </span>--shell<span class="w"> </span>bash<span class="w">   </span><span class="c1"># or zsh / fish</span>
+
+<span class="c1"># From a source checkout:</span>
+make<span class="w"> </span>install-completions<span class="w"> </span><span class="nv">COMPLETION_SHELL</span><span class="o">=</span>fish
+</pre></div>
+</div>
+<p>The in-chat <code class="docutils literal notranslate"><span class="pre">/setup</span></code> command also installs completions for the detected shell.
+Re-run installation after upgrading to add newly shipped commands. Existing
+completions, including legacy Fish symlinks, are updated with confirmation.</p>
+<p>Options, subcommands, and choices come from the CLI definitions, so each command
+gets its own options rather than inheriting those of <code class="docutils literal notranslate"><span class="pre">gptme</span></code>. Model completion
+in <code class="docutils literal notranslate"><span class="pre">gptme</span></code>, <code class="docutils literal notranslate"><span class="pre">gptme-tui</span></code>, and <code class="docutils literal notranslate"><span class="pre">gptme-server</span> <span class="pre">serve</span></code> uses bundled model metadata
+and custom-provider defaults without network requests or authentication. You can
+still enter model IDs that are not in the bundled list.</p>
+<p>Fish loads files from <code class="docutils literal notranslate"><span class="pre">$XDG_CONFIG_HOME/fish/completions</span></code> (default:
+<code class="docutils literal notranslate"><span class="pre">~/.config/fish/completions</span></code>). Bash needs <code class="docutils literal notranslate"><span class="pre">bash-completion</span></code> installed and
+enabled; files are installed under <code class="docutils literal notranslate"><span class="pre">$XDG_DATA_HOME/bash-completion/completions</span></code>
+(default: <code class="docutils literal notranslate"><span class="pre">~/.local/share/bash-completion/completions</span></code>). Without bash-completion,
+source those generated files from <code class="docutils literal notranslate"><span class="pre">~/.bashrc</span></code>. For Zsh, add the installation
+directory printed by the installer before <code class="docutils literal notranslate"><span class="pre">compinit</span></code> in <code class="docutils literal notranslate"><span class="pre">~/.zshrc</span></code>. With the
+default <code class="docutils literal notranslate"><span class="pre">XDG_DATA_HOME</span></code>, this is:</p>
+<div class="highlight-zsh notranslate"><div class="highlight"><pre><span></span><span class="nv">fpath</span><span class="o">=(</span>~/.local/share/zsh/completions<span class="w"> </span><span class="nv">$fpath</span><span class="o">)</span>
+autoload<span class="w"> </span>-Uz<span class="w"> </span>compinit
+compinit
+</pre></div>
+</div>
+<p>Shortcuts complete like the command they dispatch to: <code class="docutils literal notranslate"><span class="pre">gptme</span> <span class="pre">ch&lt;Tab&gt;</span></code> suggests
+<code class="docutils literal notranslate"><span class="pre">chats</span></code>, and <code class="docutils literal notranslate"><span class="pre">gptme</span> <span class="pre">chats</span> <span class="pre">l&lt;Tab&gt;</span></code> completes from <code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">chats</span></code>. Other
+prompt words complete as file paths.</p>
+<p>Restart the shell after installation. These completions cover every entry point,
+including optional commands when their extras are installed. <code class="docutils literal notranslate"><span class="pre">gptme-wut</span></code>,
+<code class="docutils literal notranslate"><span class="pre">gptme-convert</span></code>, and <code class="docutils literal notranslate"><span class="pre">gptme-eval-trends</span></code> use argparse: their scripts are
+generated from the parser at install time and never run the command, so pressing
+Tab cannot capture a tmux pane, convert a file, or read eval results. Rerun the
+installer after upgrading gptme to pick up new options. <code class="docutils literal notranslate"><span class="pre">gptme-acp</span></code> is a stdio
+protocol transport, not an interactive CLI, and has no completion.</p>
+<p>On Bash 3.2, these argparse completions use Readline’s native filename fallback
+when there are no generated matches. This preserves path quoting and directory
+completion, but can also suggest filenames for free-text values such as
+<code class="docutils literal notranslate"><span class="pre">gptme-eval-trends</span> <span class="pre">--model</span></code>. Bash 4 and newer limit filename handling to path
+arguments.</p>
+</section>
 <section id="common-invocations">
 <h2>Common invocations<a class="headerlink" href="#common-invocations" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gptme<span class="w">                                   </span><span class="c1"># pick or start a conversation</span>
@@ -732,6 +793,7 @@ inside a session, and <a class="reference internal" href="config.html"><span cla
     "gptme-mcp-server": "cli/gptme-mcp-server.html",
     "gptme-agent": "cli/agents.html",
     "gptme-service": "cli/agents.html",
+    "gptme-cloud": "cli/agents.html",
     "gptme-onboard": "cli/setup.html",
     "gptme-auth": "cli/setup.html",
     "gptme-init": "cli/setup.html",
@@ -811,6 +873,7 @@ inside a session, and <a class="reference internal" href="config.html"><span cla
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shell-completions">Shell completions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#common-invocations">Common invocations</a></li>
 </ul>
   </nav></div>

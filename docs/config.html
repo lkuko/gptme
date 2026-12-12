@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Configuration" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/config.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme has three configuration files: global configuration, project configuration, chat configuration. It also supports Environment Variables for configuration, which take precedence over the config..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme has three configuration files: global configuration, project configuration, chat configuration. It also supports Environment Variables for configuration, which take precedence over the config..." />
 
     <title>Configuration &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -674,7 +688,7 @@
 <p>The CLI also supports a variety of options that can be used to override both configuration values.</p>
 <section id="global-config">
 <span id="id1"></span><h2>Global config<a class="headerlink" href="#global-config" title="Link to this heading">#</a></h2>
-<p>The file is located at <code class="docutils literal notranslate"><span class="pre">~/.config/gptme/config.toml</span></code>.</p>
+<p>The file is located at <code class="docutils literal notranslate"><span class="pre">~/.config/gptme/config.toml</span></code> (or <code class="docutils literal notranslate"><span class="pre">$XDG_CONFIG_HOME/gptme/config.toml</span></code> if <code class="docutils literal notranslate"><span class="pre">XDG_CONFIG_HOME</span></code> is set).</p>
 <p>Here is an example:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[user]</span>
 <span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Erik"</span>
@@ -725,17 +739,18 @@
 <span class="c1"># Optional: set a default model (formal alternative to the MODEL env var)</span>
 <span class="c1">#default = "anthropic/claude-sonnet-4-6"</span>
 <span class="c1"># Optional: curate favorites shown prominently in model pickers (e.g. web UI)</span>
-<span class="c1">#favorites = ["anthropic/claude-sonnet-4-6", "openai/gpt-4o", "openrouter/google/gemini-2.0-flash"]</span>
+<span class="c1">#favorites = ["anthropic/claude-sonnet-4-6", "openai/gpt-4o", "openrouter/google/gemini-3.8-flash"]</span>
 </pre></div>
 </div>
 <p>The <code class="docutils literal notranslate"><span class="pre">user</span></code> section configures user identity:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code>: Your display name, shown at the CLI input prompt and as a tooltip on avatar in the web UI (default: <code class="docutils literal notranslate"><span class="pre">&quot;User&quot;</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">about</span></code>: A description of yourself, included in the system prompt so the assistant knows who it’s talking to (default: <code class="docutils literal notranslate"><span class="pre">&quot;I</span> <span class="pre">am</span> <span class="pre">a</span> <span class="pre">curious</span> <span class="pre">human</span> <span class="pre">programmer.&quot;</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">response_preference</span></code>: Preferences for how the assistant should respond (e.g. level of detail, default: <code class="docutils literal notranslate"><span class="pre">&quot;Basic</span> <span class="pre">concepts</span> <span class="pre">don't</span> <span class="pre">need</span> <span class="pre">to</span> <span class="pre">be</span> <span class="pre">explained.&quot;</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">about</span></code>: A description of yourself that the CLI can add to the default system prompt only in interactive sessions (default: <code class="docutils literal notranslate"><span class="pre">&quot;I</span> <span class="pre">am</span> <span class="pre">a</span> <span class="pre">curious</span> <span class="pre">human</span> <span class="pre">programmer.&quot;</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">response_preference</span></code>: Preferences for how the assistant should respond, added alongside <code class="docutils literal notranslate"><span class="pre">about</span></code> (e.g. level of detail, default: <code class="docutils literal notranslate"><span class="pre">&quot;Basic</span> <span class="pre">concepts</span> <span class="pre">don't</span> <span class="pre">need</span> <span class="pre">to</span> <span class="pre">be</span> <span class="pre">explained.&quot;</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">avatar</span></code>: Path to your avatar image (supports <code class="docutils literal notranslate"><span class="pre">~</span></code> expansion) or URL. Displayed in the web UI next to your messages.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">color</span></code>: Color for your name in the CLI and TUI: hex (<code class="docutils literal notranslate"><span class="pre">&quot;#e5a50a&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">&quot;rgb(229,165,10)&quot;</span></code>, or a color name (Rich names like <code class="docutils literal notranslate"><span class="pre">&quot;hot_pink&quot;</span></code>; CSS names like <code class="docutils literal notranslate"><span class="pre">&quot;pink&quot;</span></code> with the TUI installed). An invalid value is ignored with a warning (default: green).</p></li>
 </ul>
+<p>The CLI does not add <code class="docutils literal notranslate"><span class="pre">about</span></code> and <code class="docutils literal notranslate"><span class="pre">response_preference</span></code> when building a new prompt in <code class="docutils literal notranslate"><span class="pre">-n</span></code>/<code class="docutils literal notranslate"><span class="pre">--non-interactive</span></code> mode, when using custom prompt text with <code class="docutils literal notranslate"><span class="pre">--system</span></code> (even interactively), or when combining <code class="docutils literal notranslate"><span class="pre">--tools</span> <span class="pre">none</span></code> with <code class="docutils literal notranslate"><span class="pre">--no-workspace</span></code>. Resuming a conversation keeps its saved system prompt, including any values added when it was created.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>For backward compatibility, <code class="docutils literal notranslate"><span class="pre">about_user</span></code> and <code class="docutils literal notranslate"><span class="pre">response_preference</span></code> under the <code class="docutils literal notranslate"><span class="pre">[prompt]</span></code> section are still supported as fallbacks if not set in <code class="docutils literal notranslate"><span class="pre">[user]</span></code>.</p>
@@ -748,6 +763,16 @@
 <a class="reference internal" href="#global-config-runtime"><span class="std std-ref">Runtime defaults and prompt fragments</span></a>. These sections do not replace user preferences,
 workspace files, profiles, or a conversation’s custom system prompt.</p></li>
 </ul>
+<p>Workspace instruction symlinks may point within the git checkout that holds
+the directory where gptme found the instruction file, or within that directory
+alone when there is no checkout. The session’s working directory does not widen
+this, and your home directory never counts as such a scope, even when it is a
+git repository. For a shared identity file outside that scope, add
+its target to <code class="docutils literal notranslate"><span class="pre">[prompt].files</span></code> in your global <code class="docutils literal notranslate"><span class="pre">config.toml</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">files</span> <span class="pre">=</span> <span class="pre">[&quot;~/agents/shared/identity.md&quot;]</span></code>. This also adds the file to your
+regular prompt context. Project <code class="docutils literal notranslate"><span class="pre">gptme.toml</span></code> files cannot grant this consent.
+The same rule applies at startup, when changing directories, and when a tool
+accesses a file.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">env</span></code> section contains environment variables that gptme will fall back to if they are not set in the shell environment. This is useful for setting the default model and API keys for <a class="reference internal" href="providers.html"><span class="doc">Providers</span></a>. It can also be used to set default tool configuration options, see <a class="reference internal" href="custom_tool.html"><span class="doc">Custom Tools</span></a> for more information.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -831,6 +856,12 @@ not mean the main chat model failed.</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">openrouter</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">OPENROUTER_API_KEY</span></code></p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">requesty</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">REQUESTY_API_KEY</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">opencode-go</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">OPENCODE_API_KEY</span></code></p></td>
+</tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gemini</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GEMINI_API_KEY</span></code></p></td>
 </tr>
@@ -857,6 +888,9 @@ not mean the main chat model failed.</p>
 </div>
 <p>So if you have both <code class="docutils literal notranslate"><span class="pre">ANTHROPIC_API_KEY</span></code> and <code class="docutils literal notranslate"><span class="pre">GROQ_API_KEY</span></code> set, gptme will
 use Anthropic (earlier in the list) unless you override with <code class="docutils literal notranslate"><span class="pre">MODEL</span></code> or <code class="docutils literal notranslate"><span class="pre">--model</span></code>.
+<code class="docutils literal notranslate"><span class="pre">requesty</span></code>, <code class="docutils literal notranslate"><span class="pre">moonshot</span></code>, <code class="docutils literal notranslate"><span class="pre">nvidia</span></code> and <code class="docutils literal notranslate"><span class="pre">azure</span></code> have no recommended model:
+if one of them is picked, startup stops with “Provider ‘X’ requires specifying a
+model”, so set <code class="docutils literal notranslate"><span class="pre">MODEL</span></code> or <code class="docutils literal notranslate"><span class="pre">--model</span></code> to a full <code class="docutils literal notranslate"><span class="pre">provider/model</span></code> ID as well.
 See <a class="reference internal" href="providers.html"><span class="doc">Providers</span></a> for the full list and <a class="reference internal" href="models.html"><span class="doc">Models</span></a> for model recommendations.</p>
 <p><strong>Using multiple providers:</strong></p>
 <p>You can set API keys for as many providers as you like. Use <code class="docutils literal notranslate"><span class="pre">--model</span></code> on the
@@ -890,7 +924,7 @@ the <code class="docutils literal notranslate"><span class="pre">local/</span></
 </section>
 <section id="local-overrides-config-local-toml">
 <span id="global-config-local"></span><h3>Local overrides (<code class="docutils literal notranslate"><span class="pre">config.local.toml</span></code>)<a class="headerlink" href="#local-overrides-config-local-toml" title="Link to this heading">#</a></h3>
-<p>You can create a <code class="docutils literal notranslate"><span class="pre">config.local.toml</span></code> in the same directory (<code class="docutils literal notranslate"><span class="pre">~/.config/gptme/</span></code>) to override or extend values from <code class="docutils literal notranslate"><span class="pre">config.toml</span></code>. This is useful for keeping secrets (API keys, MCP server credentials) separate from preferences you might commit to your dotfiles.</p>
+<p>You can create a <code class="docutils literal notranslate"><span class="pre">config.local.toml</span></code> in the same directory (<code class="docutils literal notranslate"><span class="pre">~/.config/gptme/</span></code>, or <code class="docutils literal notranslate"><span class="pre">$XDG_CONFIG_HOME/gptme/</span></code> if <code class="docutils literal notranslate"><span class="pre">XDG_CONFIG_HOME</span></code> is set) to override or extend values from <code class="docutils literal notranslate"><span class="pre">config.toml</span></code>. This is useful for keeping secrets (API keys, MCP server credentials) separate from preferences you might commit to your dotfiles.</p>
 <p>Example <code class="docutils literal notranslate"><span class="pre">config.local.toml</span></code>:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[env]</span>
 <span class="n">OPENAI_API_KEY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sk-..."</span>
@@ -995,7 +1029,7 @@ instructions already in a conversation.</p>
 <p>This file currently supports a few options:</p>
 <ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">files</span></code>, a list of paths that gptme will always include in the context. If no <code class="docutils literal notranslate"><span class="pre">gptme.toml</span></code> is present or if the <code class="docutils literal notranslate"><span class="pre">files</span></code> option is unset, gptme will automatically look for common project files, such as: <code class="docutils literal notranslate"><span class="pre">README.md</span></code>, <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>, <code class="docutils literal notranslate"><span class="pre">package.json</span></code>, <code class="docutils literal notranslate"><span class="pre">Cargo.toml</span></code>, <code class="docutils literal notranslate"><span class="pre">Makefile</span></code>, <code class="docutils literal notranslate"><span class="pre">.cursor/rules/**.mdc</span></code>, <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>, <code class="docutils literal notranslate"><span class="pre">GEMINI.md</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">prompt</span></code>, a string that will be included in the system prompt with a <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">Current</span> <span class="pre">Project</span></code> header.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">prompt</span></code>, a string that will be included in the system prompt under a <code class="docutils literal notranslate"><span class="pre">##</span> <span class="pre">Current</span> <span class="pre">Project:</span> <span class="pre">&lt;name&gt;</span></code> header, where <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;</span></code> is the project directory name (the git repository root, or the workspace itself if it is not inside a git repository).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">exclude</span></code>, a list of glob patterns for files to drop from the context file list. Each pattern is matched against both the file name and its path relative to the workspace, and applies to context files from <code class="docutils literal notranslate"><span class="pre">files</span></code>, auto-detected project files, and user-configured files. <a class="reference internal" href="#agent-instruction-files"><span class="std std-ref">Agent instruction files</span></a> such as <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code> are loaded separately and are not filtered.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">system</span></code>, the system prompt variant: <code class="docutils literal notranslate"><span class="pre">&quot;full&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;short&quot;</span></code> (a compact prompt with roughly 60% fewer tokens). An explicitly passed <code class="docutils literal notranslate"><span class="pre">--system</span></code> CLI flag takes precedence.</p>
 <p><code class="docutils literal notranslate"><span class="pre">exclude</span></code> and <code class="docutils literal notranslate"><span class="pre">system</span></code> are only read from the <code class="docutils literal notranslate"><span class="pre">[prompt]</span></code> table form of the
@@ -1013,7 +1047,7 @@ ignored with an “Unknown keys” warning.</p>
 </div>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">base_prompt</span></code>, a string that will be used as the base prompt for the project. This will override the global base prompt (“You are gptme v{__version__}, a general-purpose AI assistant powered by LLMs. […]”). It can be useful to change the identity of the assistant and override some default behaviors.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">context_cmd</span></code>, a command used to generate context to include when constructing the system prompt. The command will be run in the workspace root and should output a string that will be included in the system prompt. Examples can be <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">status</span> <span class="pre">-v</span></code> or <code class="docutils literal notranslate"><span class="pre">scripts/context.sh</span></code>. For new conversations where the first user message is known at context-construction time, it is available in the <code class="docutils literal notranslate"><span class="pre">GPTME_PROMPT_INITIAL</span></code> environment variable, enabling query-dependent retrieval without interpolating untrusted prompt text into the shell command. The variable is unset when no initial prompt exists or when it exceeds the safe process-environment size. For example, <code class="docutils literal notranslate"><span class="pre">context_cmd</span> <span class="pre">=</span> <span class="pre">'my-retriever</span> <span class="pre">--query-env</span> <span class="pre">GPTME_PROMPT_INITIAL'</span></code> lets a retriever read the query directly from its process environment.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">context_cmd</span></code>, a command used to generate context to include when constructing the system prompt. The command will be run in the workspace root and should output a string that will be included in the system prompt. Its output is read as UTF-8, and bytes that aren’t valid UTF-8 become U+FFFD, so a command that writes another encoding (such as CP1252 on Windows) needs to emit UTF-8 instead. Examples can be <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">status</span> <span class="pre">-v</span></code> or <code class="docutils literal notranslate"><span class="pre">scripts/context.sh</span></code>. For new conversations where the first user message is known at context-construction time, it is available in the <code class="docutils literal notranslate"><span class="pre">GPTME_PROMPT_INITIAL</span></code> environment variable, enabling query-dependent retrieval without interpolating untrusted prompt text into the shell command. The variable is unset when no initial prompt exists or when it exceeds the safe process-environment size. For example, <code class="docutils literal notranslate"><span class="pre">context_cmd</span> <span class="pre">=</span> <span class="pre">'my-retriever</span> <span class="pre">--query-env</span> <span class="pre">GPTME_PROMPT_INITIAL'</span></code> lets a retriever read the query directly from its process environment.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">hooks.scripts</span></code>, a list of bounded shell commands attached to lifecycle events.
 The same entries are supported in global and project configuration; both lists
 are additive. Hooks run in descending <code class="docutils literal notranslate"><span class="pre">priority</span></code> order (default <code class="docutils literal notranslate"><span class="pre">0</span></code>). At
@@ -1030,14 +1064,22 @@ exposed through this shell adapter. Example:</p>
 <span class="n">priority</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span>
 </pre></div>
 </div>
-<p>Commands run in the workspace with <code class="docutils literal notranslate"><span class="pre">GPTME_HOOK_EVENT</span></code>, <code class="docutils literal notranslate"><span class="pre">GPTME_LOGDIR</span></code>,
-<code class="docutils literal notranslate"><span class="pre">GPTME_WORKSPACE</span></code>, and the current <code class="docutils literal notranslate"><span class="pre">GPTME_MODEL</span></code> in their environment.
-A failure or timeout is logged and does not alter the session result.</p>
+<p>Commands receive <code class="docutils literal notranslate"><span class="pre">GPTME_HOOK_EVENT</span></code>, <code class="docutils literal notranslate"><span class="pre">GPTME_LOGDIR</span></code>, <code class="docutils literal notranslate"><span class="pre">GPTME_WORKSPACE</span></code>,
+and the current <code class="docutils literal notranslate"><span class="pre">GPTME_MODEL</span></code> in their environment. For <code class="docutils literal notranslate"><span class="pre">session.end</span></code>,
+commands keep the startup workspace as their working directory so relative
+script paths do not select files from another conversation’s checkout.
+Global end hooks receive the ended conversation’s workspace in
+<code class="docutils literal notranslate"><span class="pre">GPTME_WORKSPACE</span></code> (falling back to the startup workspace if it is gone);
+project end hooks receive the startup workspace. Use <code class="docutils literal notranslate"><span class="pre">GPTME_WORKSPACE</span></code>
+explicitly for workspace-specific data, or change directory inside a trusted
+script after it has started. A failure or timeout is logged and does not alter
+the session result.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p><code class="docutils literal notranslate"><span class="pre">context_cmd</span></code> and project <code class="docutils literal notranslate"><span class="pre">hooks.scripts</span></code> commands are executed with shell
 interpretation. Review <code class="docutils literal notranslate"><span class="pre">gptme.toml</span></code> before running gptme in untrusted
-repositories. See <a class="reference internal" href="security.html"><span class="doc">Security</span></a> for details.</p>
+repositories. Trust-on-first-use approval hashes those command strings, not
+the files they point at. See <a class="reference internal" href="security.html"><span class="doc">Security</span></a> for the trust model.</p>
 </div>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rag</span></code>, a dictionary to configure the RAG tool. See <a class="reference internal" href="tools/rag.html#rag"><span class="std std-ref">RAG</span></a> for more information.</p></li>
@@ -1064,7 +1106,7 @@ repositories. See <a class="reference internal" href="security.html"><span class
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">env</span></code>, a dictionary of environment variables to set for this project. These take precedence over global config but are overridden by shell environment variables.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">mcp</span></code>, MCP server configuration for this project. See <a class="reference internal" href="mcp.html#mcp"><span class="std std-ref">MCP</span></a> for more information.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">lessons</span></code>, extra lesson directories for this project. Relative paths are resolved against the directory gptme is started from (normally the workspace root). <code class="docutils literal notranslate"><span class="pre">~</span></code> is not expanded here, and missing directories are skipped silently. See <a class="reference internal" href="lessons.html"><span class="doc">Lessons</span></a> for the lesson format. Example:</p>
+<li><p><code class="docutils literal notranslate"><span class="pre">lessons</span></code>, extra lesson directories for this project. Relative paths are resolved against the active workspace. The CLI takes the workspace from <code class="docutils literal notranslate"><span class="pre">--workspace</span></code> or <code class="docutils literal notranslate"><span class="pre">GPTME_WORKSPACE</span></code>, defaulting to the directory gptme is started from. The special value <code class="docutils literal notranslate"><span class="pre">&#64;log</span></code> uses the chat log’s <code class="docutils literal notranslate"><span class="pre">workspace</span></code> entry, which may be a symlink to an existing project workspace rather than a separate directory. A new chat uses the resulting path. A resumed chat keeps its saved workspace if the resulting path is the launch directory, including when you pass <code class="docutils literal notranslate"><span class="pre">--workspace</span> <span class="pre">.</span></code>; otherwise it uses the resulting path. <code class="docutils literal notranslate"><span class="pre">~</span></code> is not expanded here, and missing directories are skipped silently. See <a class="reference internal" href="lessons.html"><span class="doc">Lessons</span></a> for the lesson format. Example:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[lessons]</span>
 <span class="n">dirs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"lessons"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/opt/shared-lessons"</span><span class="p">]</span>
 </pre></div>
@@ -1087,7 +1129,7 @@ warning. Explicit <code class="docutils literal notranslate"><span class="pre">c
 CLI/TUI sessions ignore this setting. Resolution order: the
 <code class="docutils literal notranslate"><span class="pre">GPTME_SUBAGENT_DRAIN_TIMEOUT</span></code> environment variable, then this setting.</p>
 </li>
-<li><p><code class="docutils literal notranslate"><span class="pre">context</span></code>, context management settings. <code class="docutils literal notranslate"><span class="pre">budget</span></code> sets when compaction triggers, as a fraction of the model context window (<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">x</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code>) or an absolute token count; see <a class="reference internal" href="context-compression.html"><span class="doc">Context Compression</span></a> for how it layers with the CLI flag, environment variable, and per-model config. <code class="docutils literal notranslate"><span class="pre">enabled</span></code> turns on fresh context mode (default <code class="docutils literal notranslate"><span class="pre">false</span></code>; it replaces <code class="docutils literal notranslate"><span class="pre">GPTME_FRESH</span></code>, and takes precedence over it whenever a project config is present), <code class="docutils literal notranslate"><span class="pre">[context.selector]</span></code> tunes how relevant files are selected, and <code class="docutils literal notranslate"><span class="pre">scout_model</span></code> names a cheap model that picks relevant files before each user turn (unset disables the pre-pass). Example:</p>
+<li><p><code class="docutils literal notranslate"><span class="pre">context</span></code>, context management settings. <code class="docutils literal notranslate"><span class="pre">budget</span></code> sets when compaction triggers, as a fraction of the model context window (<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">x</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code>) or an absolute token count; see <a class="reference internal" href="context-compression.html"><span class="doc">Context Compression</span></a> for how it layers with the CLI flag, environment variable, and per-model config. <code class="docutils literal notranslate"><span class="pre">enabled</span></code> turns on fresh context mode (default <code class="docutils literal notranslate"><span class="pre">false</span></code>; it replaces <code class="docutils literal notranslate"><span class="pre">GPTME_FRESH</span></code>, and takes precedence over it whenever a project config is present), <code class="docutils literal notranslate"><span class="pre">[context.selector]</span></code> tunes how relevant files are selected, and <code class="docutils literal notranslate"><span class="pre">scout_model</span></code> names a cheap model that picks relevant files before each user turn of at least 20 words (unset disables the pre-pass). In the default append-only context mode that count includes inline <code class="docutils literal notranslate"><span class="pre">&#64;path</span></code> attachments, whose text is expanded into the message before the pre-turn hook runs, so <code class="docutils literal notranslate"><span class="pre">Review</span> <span class="pre">&#64;notes.txt</span></code> can trigger a scout call when the file adds enough words. With fresh context mode enabled (<code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">true</span></code>) the attachment stays a file reference and its text is added only when the request is sent, so only what is written in the message counts. Example:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[context]</span>
 <span class="n">budget</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.85</span>
 <span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
@@ -1121,8 +1163,10 @@ CLI/TUI sessions ignore this setting. Resolution order: the
 <span id="agent-instruction-files"></span><h3>Agent instruction files (<code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code>)<a class="headerlink" href="#agent-instruction-files-agents-md" title="Link to this heading">#</a></h3>
 <p>At startup, gptme loads agent instruction files (<code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code>, <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>,
 <code class="docutils literal notranslate"><span class="pre">COPILOT.md</span></code>, <code class="docutils literal notranslate"><span class="pre">GEMINI.md</span></code>, <code class="docutils literal notranslate"><span class="pre">.github/copilot-instructions.md</span></code>,
-<code class="docutils literal notranslate"><span class="pre">.cursorrules</span></code>, <code class="docutils literal notranslate"><span class="pre">.windsurfrules</span></code>) from <code class="docutils literal notranslate"><span class="pre">~/.config/gptme/</span></code> and from every
-directory between your home directory and the workspace, most general first.</p>
+<code class="docutils literal notranslate"><span class="pre">.cursorrules</span></code>, <code class="docutils literal notranslate"><span class="pre">.windsurfrules</span></code>) from the gptme config directory
+(<code class="docutils literal notranslate"><span class="pre">~/.config/gptme/</span></code>, or <code class="docutils literal notranslate"><span class="pre">$XDG_CONFIG_HOME/gptme/</span></code> if <code class="docutils literal notranslate"><span class="pre">XDG_CONFIG_HOME</span></code> is
+set) and from every directory between your home directory and the workspace,
+most general first.</p>
 <p>During a session, instructions follow you: when the working directory changes
 (for example after a <code class="docutils literal notranslate"><span class="pre">cd</span></code> in the shell tool), or a file tool reads or writes a
 path in another directory, gptme loads any instruction files for that directory
@@ -1159,10 +1203,12 @@ explicitly, or start a session in that workspace.</p>
 It is used to store the model, toolset, tool format, and streaming/interactive mode.</p>
 <p><code class="docutils literal notranslate"><span class="pre">watch_autowake</span></code> (default on) controls whether a child-agent result or fired
 watch may resume an idle CLI, TUI, or server conversation without another
-prompt. Set it to <code class="docutils literal notranslate"><span class="pre">false</span></code> for notification-only delivery at idle. Progress
-updates never start generation. Non-interactive shutdown is governed by
-<code class="docutils literal notranslate"><span class="pre">[subagent]</span> <span class="pre">drain_timeout</span></code> instead; if <code class="docutils literal notranslate"><span class="pre">watch_autowake</span></code> is <code class="docutils literal notranslate"><span class="pre">false</span></code>, results
-arriving in that window are recorded without a continuation.</p>
+prompt. It also controls whether a finished background shell job may resume
+its idle server session. Set it to <code class="docutils literal notranslate"><span class="pre">false</span></code> to disable these automatic resumes;
+shell completions then stay queued for a later step. Progress updates never
+start generation. Non-interactive shutdown uses <code class="docutils literal notranslate"><span class="pre">[subagent]</span> <span class="pre">drain_timeout</span></code>.
+With <code class="docutils literal notranslate"><span class="pre">watch_autowake</span> <span class="pre">=</span> <span class="pre">false</span></code>, results arriving in that window are recorded
+without a continuation.</p>
 <p>The chat configuration file is stored as <code class="docutils literal notranslate"><span class="pre">config.toml</span></code> in the chat log directory (i.e. <code class="docutils literal notranslate"><span class="pre">~/.local/share/gptme/logs/2025-04-23-dancing-happy-walrus/config.toml</span></code>). It is automatically generated when a new chat is started and loaded when the chat is resumed, applying any overloaded options passed through the CLI.</p>
 <p>See <a class="reference internal" href="api/config.html#gptme.config.ChatConfig" title="gptme.config.ChatConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">gptme.config.ChatConfig</span></code></a> for the API reference.</p>
 </section>
@@ -1200,12 +1246,29 @@ arriving in that window are recorded without a continuation.</p>
 <p class="rubric">Browser Configuration</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">GPTME_BROWSER_CDP_URL</span></code> - Connect the Playwright browser backend to an existing Chromium-compatible browser over Chrome DevTools Protocol instead of launching Playwright’s bundled Chromium. Example: <code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:9222</span></code>. Start Chrome/Chromium with <code class="docutils literal notranslate"><span class="pre">--remote-debugging-port=9222</span></code> to enable this.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GPTME_BROWSER_CDP_USE_DEFAULT_CONTEXT</span></code> - Optional opt-in (<code class="docutils literal notranslate"><span class="pre">1</span></code>) for a trusted, dedicated hosted CDP session that only supports its provider-owned default context. CDP uses isolated contexts by default.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GPTME_BROWSER_MAX_OUTPUT_CHARS</span></code> - Page characters kept from an oversized browser text result (page Markdown, ARIA snapshot, console log, PDF extract) before it reaches the model (default: 100000, about 25k tokens). The head and tail are kept; when a conversation directory is active the full text is saved under <code class="docutils literal notranslate"><span class="pre">tool-outputs/browser/</span></code>. The limit counts retained page content only: the omission notice and saved-file path are added on top, so the returned text is slightly longer than the limit.</p></li>
 </ul>
 <p class="rubric">Paths</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">GPTME_LOGS_HOME</span></code> - Override the default logs folder location</p></li>
 </ul>
 <p>All boolean flags accept “1”, “true” (case-insensitive) as truthy values.</p>
+<p class="rubric">Externally Enforced Session Deadlines</p>
+<p>Runners that terminate a session after a wall-clock limit can expose that budget
+through <code class="docutils literal notranslate"><span class="pre">GPTME_SESSION_START</span></code> and <code class="docutils literal notranslate"><span class="pre">GPTME_SESSION_DEADLINE</span></code>. Both must be
+ISO-8601 timestamps with a UTC offset (for example, <code class="docutils literal notranslate"><span class="pre">2026-01-01T12:00:00Z</span></code> and
+<code class="docutils literal notranslate"><span class="pre">2026-01-01T12:15:00Z</span></code>). The time-awareness hook then reports remaining time
+after tools at 70% and 90% of that budget, instead of its elapsed-time milestones.
+The last warning asks the agent to send any owed reply and save a handoff before
+committing. These notices do not enforce or extend the deadline; the runner
+still owns termination, and a long-running tool can cross both thresholds before
+returning. In that case only the highest crossed warning is emitted.</p>
+<p><code class="docutils literal notranslate"><span class="pre">GPTME_TIME_NOTICE_FRACTIONS</span></code> overrides the thresholds with comma-separated
+fractions in <code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">1]</span></code> (for example, <code class="docutils literal notranslate"><span class="pre">0.5,0.8</span></code>). Warnings are recorded in the
+conversation log and suppressed across resume for the same start/deadline pair.
+A new runner budget starts a new warning schedule. Missing or invalid settings
+retain the default elapsed-time notices.</p>
 <p class="rubric">CLI Options via Environment Variables</p>
 <p>All CLI options can also be set via environment variables with the <code class="docutils literal notranslate"><span class="pre">GPTME_</span></code> prefix.
 The variable name is derived from the parameter name in uppercase.</p>
@@ -1222,11 +1285,15 @@ The variable name is derived from the parameter name in uppercase.</p>
 <p>When <code class="docutils literal notranslate"><span class="pre">GPTME_CHAT_HISTORY=true</span></code> is set, gptme will automatically include summaries from recent conversations in new chat sessions, providing continuity across conversations.</p>
 <p><strong>What it includes:</strong></p>
 <ul class="simple">
-<li><p>Summaries of the 3 most recent substantial conversations (4+ messages)</p></li>
-<li><p>Initial user requests and follow-ups from each conversation</p></li>
+<li><p>Summaries of the 5 most recent substantial conversations (4+ messages)</p></li>
+<li><p>The initial user request from each conversation</p></li>
 <li><p>Last meaningful assistant response from each conversation</p></li>
 <li><p>Filters out test conversations and very short interactions</p></li>
 </ul>
+<p><strong>Limits:</strong> only the newest 20 non-test conversations are examined, and at most
+five summaries are taken from them; gptme does not look further back. A run of
+short conversations can therefore leave a new conversation with no summaries at
+all, because the four-message minimum is applied only to those 20 candidates.</p>
 <p><strong>Benefits:</strong></p>
 <ul class="simple">
 <li><p>Better continuity for ongoing projects and work</p></li>

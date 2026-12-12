@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Security" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/security.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme runs code, edits files, and browses the web on your machine, with your permissions. That is what makes it useful, and also what makes it risky. No setting makes an autonomous agent perfectly ..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme runs code, edits files, and browses the web on your machine, with your permissions. That is what makes it useful, and also what makes it risky. No setting makes an autonomous agent perfectly ..." />
 
     <title>Security &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -634,7 +648,10 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-much-to-approve">How much to approve</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-much-to-approve">How much to approve</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#saved-approvals">Saved approvals</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-actually-keeps-you-safe">What actually keeps you safe</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#blast-radius">Blast radius</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#trust-boundaries">Trust boundaries</a></li>
@@ -643,7 +660,10 @@
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-sensible-middle-ground">A sensible middle ground</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#project-configuration-trust">Project Configuration Trust</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#project-configuration-trust">Project Configuration Trust</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#environment-files">Environment files</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tool-specific-notes">Tool-specific notes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reporting-security-issues">Reporting Security Issues</a></li>
 </ul>
@@ -713,6 +733,30 @@ it isn’t.</p>
 that it behaves as you expect before relying on it. To restrict a session
 instead, combine <code class="docutils literal notranslate"><span class="pre">--tools</span></code> with an <a class="reference internal" href="profiles.html"><span class="doc">agent profile</span></a>.</p>
 </div>
+<section id="saved-approvals">
+<h3>Saved approvals<a class="headerlink" href="#saved-approvals" title="Link to this heading">#</a></h3>
+<p>In the server and web UI, “Accept for this session” saves a per-conversation
+tool approval policy. The grant is stored outside the conversation log and
+config, so an accidental <code class="docutils literal notranslate"><span class="pre">approval_policy</span> <span class="pre">=</span> <span class="pre">&quot;session&quot;</span></code> edit in
+<code class="docutils literal notranslate"><span class="pre">config.toml</span></code> cannot grant it. That is a guard against mistakes, and it is
+<strong>not a security boundary</strong> against a tool that deliberately acts as the same
+user. Such a tool can read the conversation nonce and forge the saved record,
+or rewrite the installed gptme code. To make consent resist a deliberately
+acting tool, run tools under a separate user or a filesystem sandbox or
+container; gptme does not do that by default, so normal CLI and unsandboxed
+server behavior keeps the server user’s access to logs, config, server state,
+and installed code.</p>
+<p><code class="docutils literal notranslate"><span class="pre">GPTME_SANDBOX</span></code> does not close this either. The <code class="docutils literal notranslate"><span class="pre">bwrap</span></code> and <code class="docutils literal notranslate"><span class="pre">firejail</span></code>
+backends confine only shell commands. With the default mounts, and while the
+logdir and gptme’s state directory sit outside the workspace, those commands
+cannot see the nonce or the saved record; <code class="docutils literal notranslate"><span class="pre">GPTME_SANDBOX_RO_HOME=1</span></code> exposes
+both read-only. File tools such as <code class="docutils literal notranslate"><span class="pre">save</span></code>, <code class="docutils literal notranslate"><span class="pre">append</span></code>, <code class="docutils literal notranslate"><span class="pre">patch</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">read</span></code> still run inside the gptme process with the server user’s access and
+accept absolute paths by default, and so does the Python tool under those
+backends. The write tools and Python can forge the record; <code class="docutils literal notranslate"><span class="pre">read</span></code> can expose
+the nonce. The <code class="docutils literal notranslate"><span class="pre">docker</span></code> and <code class="docutils literal notranslate"><span class="pre">wasmtime</span></code> backends confine only Python and
+leave shell commands on the host.</p>
+</section>
 </section>
 <section id="what-actually-keeps-you-safe">
 <h2>What actually keeps you safe<a class="headerlink" href="#what-actually-keeps-you-safe" title="Link to this heading">#</a></h2>
@@ -831,10 +875,32 @@ event fires:</p>
 <p>Similarly, <code class="docutils literal notranslate"><span class="pre">base_prompt</span></code> and <code class="docutils literal notranslate"><span class="pre">prompt</span></code> can instruct the model to take
 unwanted actions.</p>
 </div>
+<p>gptme asks once per workspace to approve the shell commands in <code class="docutils literal notranslate"><span class="pre">gptme.toml</span></code>
+(trust-on-first-use). Approval is keyed to the config text, not the files that
+text points at: a later edit of a <code class="docutils literal notranslate"><span class="pre">context_cmd</span></code> script, hook or MCP command,
+plugin directory, or <code class="docutils literal notranslate"><span class="pre">repo:</span> <span class="pre">local</span></code> pre-commit entry still runs under the stored
+approval until the config string itself changes. Review those files with the
+config.</p>
+<p><code class="docutils literal notranslate"><span class="pre">[plugin.*]</span></code> tables, <code class="docutils literal notranslate"><span class="pre">base_prompt</span></code> / <code class="docutils literal notranslate"><span class="pre">prompt</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">context.scout_model</span></code> shape the model prompt rather than executing code, so
+they are not gated as shell commands. Review them with the rest of
+<code class="docutils literal notranslate"><span class="pre">gptme.toml</span></code>.</p>
 <p>Just as you wouldn’t run <code class="docutils literal notranslate"><span class="pre">make</span></code> or <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">install</span></code> in a malicious repository
 without looking first, review <code class="docutils literal notranslate"><span class="pre">gptme.toml</span></code> before running <code class="docutils literal notranslate"><span class="pre">gptme</span></code> in a new
 repository. In automated environments, set <code class="docutils literal notranslate"><span class="pre">--workspace</span></code> explicitly to
 directories you control.</p>
+<section id="environment-files">
+<h3>Environment files<a class="headerlink" href="#environment-files" title="Link to this heading">#</a></h3>
+<p>gptme does not load a <code class="docutils literal notranslate"><span class="pre">.env</span></code> file from the workspace or the working directory:
+such a file is repository content. It reads every existing <code class="docutils literal notranslate"><span class="pre">.env</span></code> from the
+gptme source checkout (when run from one), then <code class="docutils literal notranslate"><span class="pre">~/.env</span></code>, then
+<code class="docutils literal notranslate"><span class="pre">~/.config/gptme/.env</span></code>. Earlier files win: <code class="docutils literal notranslate"><span class="pre">python-dotenv</span></code> does not override
+variables that are already set. Use those files, exported variables, or
+<code class="docutils literal notranslate"><span class="pre">[env]</span></code> in <code class="docutils literal notranslate"><span class="pre">gptme.toml</span></code> (which needs approval) for keys. Workspace and cwd
+<code class="docutils literal notranslate"><span class="pre">.env</span></code> files are never loaded.</p>
+<p><code class="docutils literal notranslate"><span class="pre">GPTME_TRUST_PROJECT_SHELL</span></code> is read only from the environment gptme was
+launched with.</p>
+</section>
 </section>
 <section id="tool-specific-notes">
 <h2>Tool-specific notes<a class="headerlink" href="#tool-specific-notes" title="Link to this heading">#</a></h2>
@@ -911,7 +977,10 @@ for details.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-much-to-approve">How much to approve</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-much-to-approve">How much to approve</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#saved-approvals">Saved approvals</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-actually-keeps-you-safe">What actually keeps you safe</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#blast-radius">Blast radius</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#trust-boundaries">Trust boundaries</a></li>
@@ -920,7 +989,10 @@ for details.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-sensible-middle-ground">A sensible middle ground</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#project-configuration-trust">Project Configuration Trust</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#project-configuration-trust">Project Configuration Trust</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#environment-files">Environment files</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tool-specific-notes">Tool-specific notes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reporting-security-issues">Reporting Security Issues</a></li>
 </ul>

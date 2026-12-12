@@ -33,9 +33,9 @@ automatically based on what you are working on.
        harness, including Claude Code and Codex.
      - `Cross-harness memory`_
    * - ``gptme-util knowledge``
-     - **Deprecated.** Problem/resolution pairs stored as JSONL, superseded by
-       ``gptme-util memory``. The subgroup warns on use and will be removed in
-       a future release.
+     - **Removed.** Problem/resolution pairs stored as JSONL, superseded by
+       ``gptme-util memory``. Deprecated in v0.34.0; existing stores can still
+       be migrated.
      - `Migrating from the knowledge base`_
    * - RAG
      - Indexes and searches documentation, code, and past conversations with
@@ -92,14 +92,13 @@ runtime that live with a harness's memory directory.
 Migrating from the knowledge base
 ---------------------------------
 
-``gptme-util knowledge`` stored problem/resolution pairs in JSONL. It is
-deprecated: the subgroup prints a ``DeprecationWarning`` and will be removed in
-a future release. Memory entries cover the same job, with typed entries and
-recall that every harness can read.
+``gptme-util knowledge`` stored problem/resolution pairs in JSONL. It was
+deprecated in v0.34.0 and has been removed. Memory entries cover the same job,
+with typed entries and recall that every harness can read.
 
-Legacy JSONL entries are no longer injected into sessions by default. Existing
-``knowledge`` save/list/search/delete commands and the stored JSONL remain
-available until retirement.
+Legacy JSONL entries are no longer injected into sessions by default. The
+stored JSONL is left in place and is still read by the migration command and
+the opt-in ``knowledge_inject`` hook.
 
 For compatibility, explicitly include ``knowledge_inject`` in your hook
 allowlist:
@@ -153,6 +152,25 @@ move a lesson into memory, copy its body into an entry (typically
 memory into a curated lesson, do the reverse. Remove the original either way,
 so the rule has one home.
 
+Retired memory plugins
+----------------------
+
+Two experimental memory add-ons in gptme-contrib were removed in favour of the
+built-in memory described below:
+
+- ``gptme-cc-memory``: hook-injected typed memory for Claude Code. Use the
+  Claude Code hook under :ref:`memory-triggered-matching` and
+  ``gptme-util memory recall`` instead; the entry format is the same.
+- ``gptme-user-memories``: a ``SESSION_END`` plugin that wrote facts about the
+  user to ``~/.config/gptme/user-memories/facts.md``. Save such facts with
+  ``gptme-util memory save NAME DESCRIPTION --type user --scope user`` to keep
+  them user-wide. The ``memory`` tool with ``scope="user"`` and ``type="user"``
+  saves the same kind of user-wide entry (``--scope user --type user`` in
+  Markdown/XML). Omitting the type preserves an existing entry's type or
+  defaults to ``general`` for a new entry. An existing
+  ``facts.md`` still works as a plain ``[prompt] files`` entry; remove the plugin
+  from ``[plugins]``.
+
 Cross-harness memory
 --------------------
 
@@ -183,12 +201,14 @@ Choosing scope in the memory tool
 The conversational ``memory`` tool uses the same root selector as the CLI.
 Choose ``scope="user"`` for preferences or feedback that should follow you
 across projects; choose ``project`` for local facts or ``cc`` for the current
-workspace's Claude Code memory directory. The native tool accepts ``name``,
-``content``, and optional ``scope``. In Markdown format:
+workspace's Claude Code memory directory. Pass ``type`` (or ``--type``) so the
+entry is stored as ``user``, ``feedback``, ``project``, ``reference``, or
+``general``. The native tool accepts ``name``, ``content``, optional ``scope``,
+and optional ``type``. In Markdown format:
 
 .. code-block:: text
 
-   ```memory review-in-parallel --scope user
+   ```memory review-in-parallel --scope user --type user
    Check review feedback concurrently with CI rather than blocking on CI alone.
    This preference applies across projects.
    ```
@@ -198,16 +218,16 @@ XML format carries the same shell-quoted arguments in its ``args`` attribute:
 .. code-block:: xml
 
    <tool-use>
-   <memory args="review-in-parallel --scope user">
+   <memory args="review-in-parallel --scope user --type user">
    Check review feedback concurrently with CI rather than blocking on CI alone.
    This preference applies across projects.
    </memory>
    </tool-use>
 
-In XML, ``--scope`` is reserved for scope selection. To save a literal name
-containing that token, quote the entire name inside the attribute, for example
+In XML, ``--scope`` and ``--type`` are reserved. To save a literal name
+containing those tokens, quote the entire name inside the attribute, for example
 ``args="'deployment --scope user'"``. Other unscoped XML names retain their
-whole-attribute behavior; serialized literal names with ``--scope`` are quoted.
+whole-attribute behavior; serialized literal names with flags are quoted.
 
 Available scopes are ``project``, ``cc``, ``agent``, ``user``, and ``explicit``.
 ``project`` requires an existing workspace ``memory/`` directory; ``agent``
@@ -230,11 +250,33 @@ selected root is made absolute before confirmation and retained throughout
 confirmation and saving, even if the process directory changes. The shared writer updates the
 index under its existing policy and budget.
 
-Temporary Git worktrees retain their own project/CC identity under the existing
-workspace resolver. A project fact stays local to that worktree unless you
-explicitly configure a shared root; use ``user`` for cross-project feedback or
-a configured ``agent`` root for agent-wide knowledge. This tool does not remap
-a worktree to the primary checkout, migrate memories, or delete old entries.
+Project ``memory/`` stays local to the selected workspace, including a temporary
+Git worktree. The ``cc`` scope at a registered linked worktree root instead uses
+the main checkout's CC memory directory, shared across worktrees of that
+repository. Ordinary subdirectory workspaces keep their own CC path. Use
+``project`` for worktree-local facts, ``user`` for cross-project feedback, or a
+configured ``agent`` root for agent-wide knowledge.
+
+If Claude Code's ``autoMemoryDirectory`` is set in user settings, the ``cc``
+scope uses that directory instead. gptme reads ``settings.json`` under
+``CLAUDE_CONFIG_DIR`` when set, otherwise under ``~/.claude``. The default
+``projects/<workspace-hash>/memory/`` directory also follows that config root.
+``~/`` expands; relative memory paths are ignored. Both project settings files
+(``settings.json`` and ``settings.local.json``) are deliberately ignored:
+either can arrive in a clone or archive, and gptme does not have a separate
+approval flow for their memory redirects. Managed policy settings are not read.
+Existing entries in the default directory are not moved.
+
+Older gptme versions used the linked worktree's own path to select its CC
+memory directory. Existing entries there are not moved or deleted, but that
+old directory is no longer searched automatically from the worktree root.
+To inspect those entries, set ``GPTME_MEMORY_DIRS`` to the old
+``~/.claude/projects/<worktree-path-hash>/memory/`` directory when running
+``gptme-util memory list`` or ``gptme-util memory recall``. This override
+replaces the usual layered roots for that invocation. Before sharing an old
+entry, review whether it is worktree-specific; re-save shared facts with
+``--scope cc`` after removing the override, or retain local facts in the
+worktree's project ``memory/``. No automatic migration or merging is performed.
 
 Saving is not the same as startup delivery: gptme loads the layered indexes
 within its shared prompt budget, not every full entry. Claude Code's native
@@ -272,8 +314,9 @@ invocation, but cannot raise it. Edit the policy to change the persistent cap.
 
 In a managed root, ``save`` regenerates the selected view. New entries stay
 unselected until explicitly added to the policy. Updating an entry preserves
-its lifecycle, provenance, and omitted title/type/metadata; supplied description
-and body replace the previous values. Updating an existing entry requires valid
+its lifecycle, provenance, and omitted title/type/metadata/body; supplied
+description and body replace the previous values. Empty or whitespace-only stdin counts as no body;
+pass an empty ``--body-file`` to clear one. Updating an existing entry requires valid
 frontmatter, including in a legacy root. Lenient parsing remains available for
 reads, but writes refuse malformed YAML instead of silently discarding fields
 while attempting a repair. Correct that file's frontmatter before saving again.
@@ -425,11 +468,35 @@ empty ``additionalContext`` on no match so the hook stays silent.
 Pass ``--dedup-session`` to deliver each entry at most once per session: the
 ``session_id`` comes from the hook payload (or ``--session-id`` for plain text),
 and delivered entry paths are kept in the gptme state directory, keyed by a hash
-of the id and pruned after a week. Wrappers that need a different policy can
+of the id and pruned after a week. For plain-text prompts, ``--dedup-session``
+without a session id is a usage error (pass ``--session-id``); with
+``-`` as the prompt (``--prompt -`` or positional) a missing id only warns and
+the entries are still delivered. Wrappers that need a different policy can
 call ``gptme.memory.match.match_memories`` and ``filter_unseen`` themselves and
 apply their own injection budget to the returned entries, scores, and
 ``matched_by`` reasons. ``-k`` (default 5) and ``--body-chars``
 (default 1200 Unicode code points) are hard caps, not a substitute for that.
+
+**Lessons.** A rule kept as a lesson (see :doc:`lessons`) lives outside the
+memory roots, so by default ``memory match`` cannot see it, and a harness that
+only runs this command never gets it. ``--lessons`` adds the directories
+gptme's own lesson index reads (user and workspace ``lessons/``, ``[lessons]
+dirs`` from ``gptme.toml``, ``GPTME_LESSONS_EXTRA_DIRS``); ``--lesson-dir PATH``
+(repeatable) adds a specific directory, such as a shared lesson collection:
+
+.. code-block:: console
+
+   $ gptme-util memory match "add --no-session-persistence to the call" --lesson-dir ~/gptme-contrib/lessons
+
+Active lessons trigger on their ``keywords`` and ``patterns`` only. Skill
+names, ``tools``, and Cursor rules (whose keywords are generated from globs)
+do not trigger here, so a skill without keywords or patterns stays silent. A
+skill listed in an ``index.json`` manifest keeps the triggers in its
+``SKILL.md`` as well as the manifest's keywords. A lesson hit is reported with scope and type ``lesson``
+and its file path, is ranked with memories by score (memories first on a tie),
+and is subject to the same ``-k``, ``--body-chars`` and ``--dedup-session``
+limits. Lesson files are parsed on each call; keep the directories you pass to
+the ones you want matched.
 
 Matching uses the same layered-root precedence as the rest of the store:
 superseded and historical entries stay excluded, a nearer entry of any status
@@ -441,7 +508,27 @@ matching keyword scores one point. Equal scores keep name order.
 Claude Code hook
 ~~~~~~~~~~~~~~~~
 
-Add the command below to a ``UserPromptSubmit`` hook in
+**Recommended: one command.** ``gptme-util hooks install`` registers
+``gptme-util hooks run`` for ``UserPromptSubmit`` and for ``PreToolUse`` on every
+tool (edits, writes, subagent dispatches and messages to other agents included),
+in the workspace ``.claude/settings.json`` (or ``~/.claude/settings.json`` with
+``--global``). That one hook injects matching lessons (workspace, user and
+``[lessons] dirs``) and keyworded memories, once per session, with a short
+``PreToolUse`` cooldown. ``gptme-util hooks status`` shows whether both events
+are installed. Set ``GPTME_LESSONS_INCLUDE_MEMORIES=false`` to leave memories
+out of it.
+
+.. code-block:: console
+
+   $ gptme-util hooks install --global
+   $ gptme-util hooks status
+
+Do not add a ``memory match`` hook on top of it: both would inject the same
+rule. Use the manual configuration below only when you need what ``hooks run``
+does not offer, such as ``--lesson-dir`` for a shared lesson collection outside
+your configured dirs, or ``memory recall`` at the start of a turn.
+
+**Manual configuration.** Add the command below to a ``UserPromptSubmit`` hook in
 ``.claude/settings.json``. It reads Claude Code's JSON event from stdin and
 returns a valid ``additionalContext`` response:
 
@@ -480,6 +567,20 @@ relevant memory. ``PreToolUse`` fires on every tool call, so keep
 matching is re-injected each time. Keep the executable on Claude Code's hook ``PATH``; if the
 workspace uses an isolated environment, call its absolute ``gptme-util`` path.
 
+To let lessons trigger too, add ``--lessons`` (or ``--lesson-dir PATH``) to the
+``memory match`` command. To also catch a rule from the user's prompt, not only
+from the agent's pending tool call, add the same ``memory match`` command as a
+second ``UserPromptSubmit`` hook next to ``memory recall``; with
+``--dedup-session`` both events share one delivered set per session:
+
+.. code-block:: json
+
+   {
+     "type": "command",
+     "command": "gptme-util memory match --prompt - --format hook-json --dedup-session --lessons",
+     "timeout": 20
+   }
+
 Codex / AGENTS.md integration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -508,9 +609,12 @@ Valid ``--type`` values match Claude Code's memory taxonomy: ``user``,
 ``feedback``, ``project``, ``reference``.
 
 The entry is written to project ``memory/`` when that directory exists,
-otherwise to ``~/.claude/projects/<workspace-hash>/memory/``. The selector
-checks existence, not writability: an unwritable project directory makes
-``save`` fail rather than falling back.
+otherwise to ``~/.claude/projects/<workspace-hash>/memory/``. A registered
+linked git worktree uses the main checkout's hash, so gptme and Claude Code
+share one CC memory directory across worktrees of the same repository.
+Nested workspaces that are not linked worktrees still hash their own path.
+The selector checks existence, not writability: an unwritable project
+directory makes ``save`` fail rather than falling back.
 
 ``gptme-util memory recall`` (and the Claude Code hook) search every
 layered root, so other harnesses see the entry on their next recall.

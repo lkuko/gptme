@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="TUI" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/tui.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme ships an optional Textual-based terminal UI, gptme-tui, complementary to the plain CLI(which remains better suited for non-interactive and scripted use). gptme-tui showing a conversation, col..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme ships an optional Textual-based terminal UI, gptme-tui, complementary to the plain CLI(which remains better suited for non-interactive and scripted use). gptme-tui showing a conversation, col..." />
 
     <title>TUI &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -635,11 +649,13 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#asynchronous-work">Asynchronous work</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inspecting-and-guiding-child-agents">Inspecting and guiding child agents</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation">Installation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">Usage</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inline-mode-experimental">Inline mode (experimental)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#display-settings">Display settings</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#status-line">Status line</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#children-and-monitors">Children and monitors</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#keys">Keys</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limitations">Limitations</a></li>
@@ -686,6 +702,27 @@ boundary. Results for another branch wait until you return to that branch.</p>
 apply to any resumed generation. An interrupt suppresses automatic continuation.
 The interactive CLI uses the same setting and preserves unsent prompt text
 across the wake. Non-interactive shutdown policy is unchanged.</p>
+</section>
+<section id="inspecting-and-guiding-child-agents">
+<h2>Inspecting and guiding child agents<a class="headerlink" href="#inspecting-and-guiding-child-agents" title="Link to this heading">#</a></h2>
+<p>Open the Work overview with <kbd class="kbd docutils literal notranslate">Ctrl</kbd>+<kbd class="kbd docutils literal notranslate">T</kbd> and select a child with Enter. Its
+conversation opens in the main view with the normal message and expandable tool
+rendering, a child identity/state banner, and a separate composer. The parent
+continues working without changing its model, tools or conversation ownership.</p>
+<p>Enter sends guidance to a running child through its existing input queue. For a
+stopped child, use <code class="docutils literal notranslate"><span class="pre">/continue</span> <span class="pre">&lt;message&gt;</span></code> to explicitly request a safe resume;
+unsupported or ineligible resumes show an error and retain your draft. Other
+slash-command text is sent to the child as text, not executed against the parent.</p>
+<p>Escape, <kbd class="kbd docutils literal notranslate">Ctrl</kbd>+<kbd class="kbd docutils literal notranslate">C</kbd>, or <strong>Back to parent</strong> returns to the parent without
+interrupting it. Parent and child drafts are separate; returning restores the
+parent’s cursor and scroll position. The child view shows parent status/new
+messages and any waiting confirmation. Idle parent notification wakes wait until
+you return; a parent turn already running can finish in the background.</p>
+<p>Inspection reads the child’s transcript without taking its writer lock. Inline
+mode opens an expanded inspection region while leaving the parent’s native
+terminal scrollback intact. This is child inspection/guidance, not a general
+multi-conversation editor; cancellation and arbitrary parent slash commands are
+not redirected to the child.</p>
 </section>
 <section id="installation">
 <h2>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h2>
@@ -777,6 +814,36 @@ Claude Code status line, set a command:</p>
 </div>
 <p>See <a class="reference internal" href="config.html#tui-statusline"><span class="std std-ref">TUI status line</span></a> for what the command receives.</p>
 </section>
+<section id="children-and-monitors">
+<h2>Children and monitors<a class="headerlink" href="#children-and-monitors" title="Link to this heading">#</a></h2>
+<p>When children are running, monitors are armed or a child has an unread outcome,
+“Work” appears above the input, independently of any custom status line. Press
+<kbd class="kbd docutils literal notranslate">Ctrl</kbd>+<kbd class="kbd docutils literal notranslate">T</kbd> for this conversation branch’s children and monitors. Use the
+arrow keys to select a child, <kbd class="kbd docutils literal notranslate">Enter</kbd> to inspect its read-only transcript,
+and <kbd class="kbd docutils literal notranslate">Escape</kbd> or <kbd class="kbd docutils literal notranslate">q</kbd> to return. Parent generation and the draft stay in
+place; inspecting a child never takes its writer lock or redirects your input.</p>
+<p>The overview shows child status, elapsed time and the latest available progress
+update, one line per child: selection, status, elapsed time and the unread mark
+come first, then the agent id, and a long task or progress update is cut at the
+right edge with an ellipsis instead of wrapping. A long agent id is shortened so
+the task keeps part of the row; on narrow terminals the status is abbreviated
+(<code class="docutils literal notranslate"><span class="pre">[ask]</span></code> for <code class="docutils literal notranslate"><span class="pre">clarification_needed</span></code>) and unread shows as <code class="docutils literal notranslate"><span class="pre">•</span></code>. If even that
+prefix leaves no useful identity, the status becomes just its icon and elapsed
+time is omitted; at widths too small for the icons, only the shortened id is
+shown. Open the child’s transcript for the full text.
+Monitor descriptions wrap, since monitors have no detail view.
+Reading progress here does not consume the model’s notification queue.
+Completed durations use the recorded duration when available; otherwise they
+freeze when first observed. Progress is kept in memory, so older resumed runs
+may not have an update.</p>
+<p>A child’s terminal outcome stays <strong>unread</strong> until you open that child’s
+transcript after the outcome appears. Merely opening the overview, viewing a
+still-running child or delivering its result to the parent model does not
+acknowledge completion. Acknowledgements are local to this TUI run and scoped to
+the parent branch and child run; restarting the TUI may show outcomes as unread
+again. Monitors show their armed, fired, expired or cancelled state in the
+overview; a timeout is not a successful condition.</p>
+</section>
 <section id="keys">
 <h2>Keys<a class="headerlink" href="#keys" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -806,6 +873,9 @@ Claude Code status line, set a command:</p>
 </tr>
 <tr class="row-even"><td><p><kbd class="kbd docutils literal notranslate">Ctrl</kbd>+<kbd class="kbd docutils literal notranslate">O</kbd></p></td>
 <td><p>Expand/collapse all tool outputs and thinking</p></td>
+</tr>
+<tr class="row-odd"><td><p><kbd class="kbd docutils literal notranslate">Ctrl</kbd>+<kbd class="kbd docutils literal notranslate">T</kbd></p></td>
+<td><p>Inspect children and monitors for this conversation branch</p></td>
 </tr>
 </tbody>
 </table>
@@ -890,11 +960,13 @@ keep using <code class="docutils literal notranslate"><span class="pre">gptme</s
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#asynchronous-work">Asynchronous work</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inspecting-and-guiding-child-agents">Inspecting and guiding child agents</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation">Installation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">Usage</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inline-mode-experimental">Inline mode (experimental)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#display-settings">Display settings</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#status-line">Status line</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#children-and-monitors">Children and monitors</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#keys">Keys</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limitations">Limitations</a></li>

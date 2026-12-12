@@ -18,9 +18,9 @@ Turn And Step Lifecycle Hooks
 
 - ``TURN_PRE``: Once per submitted user prompt, before the turn starts
 - ``STEP_PRE``: Before each generation/tool-execution step within a turn
-- ``STEP_POST``: After each step completes
+- ``STEP_POST``: *Not fired yet* (see :ref:`unfired-hook-types`)
 - ``TURN_POST``: After the whole turn completes
-- ``MESSAGE_TRANSFORM``: Rewrite assistant message content before persistence/display
+- ``MESSAGE_TRANSFORM``: *Deprecated, never fired* (see :ref:`unfired-hook-types`)
 
 ``TURN_PRE`` is the clean "user prompt submitted" surface. ``STEP_PRE`` may run
 multiple times inside one turn if the assistant keeps calling tools.
@@ -28,19 +28,26 @@ multiple times inside one turn if the assistant keeps calling tools.
 Tool Lifecycle Hooks
 ~~~~~~~~~~~~~~~~~~~~
 
-- ``TOOL_EXECUTE_PRE``: Before executing any tool
+- ``TOOL_EXECUTE_PRE``: Before executing any tool; a hook can deny the call
+  (see :ref:`pre-execution-deny-seam`)
 - ``TOOL_EXECUTE_POST``: After executing any tool
-- ``TOOL_TRANSFORM``: Transform tool execution
+- ``TOOL_TRANSFORM``: *Deprecated, never fired* (see :ref:`unfired-hook-types`)
 - ``TOOL_CONFIRM``: Blocking confirmation/deny decision before execution
   (see :ref:`confirmation-hooks-and-deny-decisions`)
+- ``TURN_BLOCKED``: Observation event fired just *before* the agent blocks on
+  human input (a tool confirmation or an elicitation). Hooks must not answer
+  the prompt; use it to raise attention out of band, e.g. a phone notification.
+  Emission always runs in a background thread, so a slow sink never delays the
+  prompt. The elicitation event's ``summary`` is the model-written
+  ``request.prompt`` and is forwarded to sinks as-is.
 
 File Operation Hooks
 ~~~~~~~~~~~~~~~~~~~~~
 
 - ``FILE_SAVE_PRE``: Before saving or appending to a file
 - ``FILE_SAVE_POST``: After successfully saving or appending to a file
-- ``FILE_PATCH_PRE``: Before patching a file
-- ``FILE_PATCH_POST``: After patching a file
+- ``FILE_PATCH_PRE``: Before ``patch`` or ``patch_many`` writes a file
+- ``FILE_PATCH_POST``: After ``patch`` or ``patch_many`` wrote a file
 
 For ``save`` and ``append``, PRE receives the requested ``content`` before
 newline normalization. POST receives the content passed to the text writer,
@@ -56,6 +63,15 @@ file, and POST only after a successful write and close. Refused or failed writes
 do not emit POST. These are notification hooks, not a veto, rollback, or
 transaction API; hook failures retain the registry's normal error handling.
 
+The patch hooks take the same arguments as the save hooks, so one function can
+be registered for both. ``content`` is the full patched file text (LF line
+endings), and POST always receives ``created=False``. ``patch_many`` fires PRE
+for every file once the whole batch has resolved and before anything is written,
+then POST for every file after the batch is published. Patches rejected during
+validation or aborted before PRE dispatch fire neither hook. A staging or write
+failure after PRE dispatch may emit PRE, but never POST; PRE is not proof that a
+write succeeded. This also applies when ``patch_many`` rolls back publication.
+
 Session Lifecycle Hooks
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -63,18 +79,45 @@ Session Lifecycle Hooks
 - ``SESSION_END``: At session end
 
 Global and project configuration can attach bounded shell commands to these two
-lifecycle events through ``[[hooks.scripts]]``. The lists are additive and run
+lifecycle events, and to the ``TURN_BLOCKED`` observation event (``event =
+"turn.blocked"``), through ``[[hooks.scripts]]``. The lists are additive and run
 in descending ``priority`` order; global hooks win equal-priority ties, then
 declaration order is preserved. See :ref:`global-config` and
 :ref:`project-config`. Other hook types carry structured inputs or control-flow
 semantics and are not exposed through the shell adapter.
+
+``turn.blocked`` script hooks receive the event payload as environment
+variables: ``GPTME_TURN_BLOCKED_KIND`` (``confirmation`` or ``elicitation``),
+``GPTME_TURN_BLOCKED_SUMMARY``, and ``GPTME_TURN_BLOCKED_TOOL`` when a tool is
+involved. Unlike session hooks they have no ``GPTME_LOGDIR`` or ``GPTME_MODEL``,
+because the observation event does not carry a log directory. They run
+asynchronously, so a slow notification never delays the human prompt. The
+exported summary is truncated to 4096 characters and NUL bytes are removed, so
+an oversized or malformed prompt cannot stop the command from starting. The hook
+must not answer the prompt — it is a notification seam, not a decision.
 
 Generation Hooks
 ~~~~~~~~~~~~~~~~
 
 - ``GENERATION_PRE``: Before generating response
 - ``GENERATION_POST``: After generating response
-- ``GENERATION_INTERRUPT``: Interrupt generation
+- ``GENERATION_CHUNK``: On each streamed response line
+- ``GENERATION_INTERRUPT``: *Deprecated, never fired* (see :ref:`unfired-hook-types`)
+
+.. _unfired-hook-types:
+
+Declared But Unfired Hook Types
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``gptme.hooks.UNFIRED_HOOK_TYPES`` lists the hook types gptme declares but never
+triggers, each with a reason. Registering a hook for one of them logs a warning,
+because the hook will not run:
+
+- ``STEP_POST``: not wired in any loop yet. Use ``TOOL_EXECUTE_POST`` (after
+  each tool) or ``TURN_POST`` (after the turn).
+- ``MESSAGE_TRANSFORM``, ``TOOL_TRANSFORM``, ``GENERATION_INTERRUPT``: deprecated.
+  They were never implemented, have no defined signature, and will be removed.
+  Use ``TOOL_EXECUTE_PRE`` to inspect or deny a tool call.
 
 Usage
 -----
@@ -214,7 +257,6 @@ execution is auto-confirmed (autonomous mode).
    pre-empted before it ever runs. The built-ins register at:
 
    - ``guardrails`` — priority **200**
-   - ``anomaly_watchdog.confirm`` — priority **150**
    - ``watch.sleep_poll_guard`` — priority **150** (watch tool)
    - ``server_confirm`` — priority **100**
    - ``tui_confirm`` — priority **100** (TUI)
@@ -240,14 +282,104 @@ execution is auto-confirmed (autonomous mode).
    execution in autonomous runs. This is what makes the hook usable as a real
    guardrail rather than a prompt.
 
+.. _pre-execution-deny-seam:
+
+The Pre-Execution Deny Seam
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``TOOL_CONFIRM`` owns **user consent**: it decides whether to ask, and its
+result *is* the user's answer. A policy that only needs to say "no" should not
+register there — it would have to out-rank the interactive hooks, and answering
+``confirm()`` would consume the decision the user should have made.
+
+``TOOL_EXECUTE_PRE`` is the policy seam. It runs for **every** tool, before any
+confirmation, and a hook can deny the call by calling ``data.deny(reason)``:
+
+.. code-block:: python
+
+   from gptme.hooks import HookType, register_hook
+   from gptme.tools.base import get_path
+
+   def deny_writes_outside_workspace(data):
+       tool_use = data.tool_use
+       if tool_use is None or tool_use.tool != "save" or data.workspace is None:
+           return
+       path = get_path(tool_use.content, tool_use.args, tool_use.kwargs).resolve()
+       if not path.is_relative_to(data.workspace.resolve()):
+           data.deny("writes are confined to the workspace")
+       yield from ()
+
+   def register():
+       register_hook("policy.workspace", HookType.TOOL_EXECUTE_PRE, deny_writes_outside_workspace)
+
+This example limits ``save`` only; it is not a filesystem sandbox. Paths are
+resolved from the current directory, just as the save tool resolves them, and
+existing symlinks are followed before checking containment. It does not prevent
+concurrent symlink changes or writes through other tools.
+
+A hook that needs a tool's *structured* input should use the tool's public
+accessor rather than re-parsing or importing underscore-private helpers.
+``gptme.tools.patch_many.get_patch_many_targets(tool_use)`` returns the resolved
+``(path, patch)`` pairs a ``patch_many`` call would write, whichever input shape
+it uses (``None`` for other tools, ``[]`` for a call the tool will reject).
+Pass ``resolve_symlinks=False`` to inspect requested names too: a secret-path
+policy should check both the requested name and resolved destination, so a
+protected ``.env`` symlink cannot hide behind an ordinary target name.
+``gptme.tools.tmux.get_tmux_operations(tool_use)`` does the same for ``tmux``,
+returning ``(verb, arguments)`` pairs such as ``("new-session", "<shell command>")``.
+``get_tmux_key_text(keys)`` decodes ``send-keys`` quoting and common submission
+and whitespace keys for literal-input checks. It is not terminal emulation:
+existing pane state and arbitrary control-key editing remain outside the policy.
+For example:
+
+.. code-block:: python
+
+   from gptme.tools.patch_many import get_patch_many_targets
+
+   def deny_ssh_patches(data):
+       for path, _patch in get_patch_many_targets(data.tool_use) or []:
+           if ".ssh" in path.parts:
+               data.deny("patch_many may not write under .ssh")
+       yield from ()
+
+A denied call does not execute, its ``TOOL_EXECUTE_POST`` hooks do not run, and
+the reasons are returned to the model as the call's result
+(``Tool execution denied: …``). Because the seam is central, it covers tools
+that never call ``execute_with_confirmation()`` — ``read``, ``gh``, ``browser``
+and ``convert`` — with no per-tool wiring, and because it runs first, a denial
+never produces a prompt.
+
+Which seam to use:
+
+- **Consent** (ask the user, or auto-confirm on the user's behalf) →
+  ``TOOL_CONFIRM``.
+- **Policy** (decide no, independently of the user) → ``TOOL_EXECUTE_PRE``.
+
+The built-in ``guardrails`` hook uses both: credential/destructive-command rules
+at ``TOOL_CONFIRM`` (priority 200), and the secret-path rule for ``read`` at
+``TOOL_EXECUTE_PRE`` (priority 200), since ``read`` never reaches confirmation.
+The same seam checks ``patch_many`` targets and the shell text that ``tmux``
+``new-session`` and ``send-keys`` hand to a shell through the accessors above.
+These policies also run at ``TOOL_CONFIRM`` for direct MCP execution, which
+bypasses the pre-execution seam. For ``patch_many`` reconfirmation, the policy
+inspects the edited multi-file preview rather than the original call's targets.
+Both registrations share one hook name, so ``HOOK_ALLOWLIST`` and
+``disable_hook("guardrails")`` apply to both.
+
+The ``anomaly_watchdog`` plugin enforces ``GPTME_ANOMALY_WATCHDOG=block`` at
+``TOOL_EXECUTE_PRE`` only (``anomaly_watchdog.tool_pre``, priority 150), so its
+scope-escape, write-storm and novel-host blocks reach every tool, including
+``browser`` and ``gh``. Its denials carry the ``[policy-block]`` marker, and the
+block budget counts them through the ``Tool execution denied:`` wrapper.
+
 Built-in Credential-Output Policy
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The built-in ``guardrails`` confirmation hook (priority 200) also recognizes
-obvious credential-output shell commands. Like its existing destructive-command
-and secret-path rules, it follows ``GPTME_GUARDRAILS``: ``shadow`` (default) logs
-and allows, ``enforce`` skips execution, and ``off`` disables the hook. Merely
-installing this detector does **not** enable enforcement. The hook must also
+The built-in ``guardrails`` hooks (priority 200) also recognize obvious
+credential-output shell commands. Like its existing destructive-command and
+shell secret-path rules, it follows ``GPTME_GUARDRAILS``: ``shadow`` (default)
+logs and allows, ``enforce`` skips execution, and ``off`` disables the hook.
+Merely installing this detector does **not** enable enforcement. The hook must also
 be registered and allowed by the runtime's hook configuration.
 
 Covered literal syntax includes shell xtrace (``bash -eux``, ``sh -x``,
@@ -261,6 +393,17 @@ command substitutions and shell-fed heredocs are inspected. Shell options
 are inspected only before the script/command argument, not script arguments.
 Refusal reasons and shadow logs contain a fixed description, never matched
 source text or variable values.
+
+GNU Parallel invocations require an explicit ``--plain`` option, for example
+``parallel --plain -j4 gzip ::: a b``. Without it, environment options and
+profile/config files can change how the command is read. Batching options
+(``-n``, ``-N``, ``-m``, ``-X``, ``-L``, ``-l`` and their long forms), column
+splitting (``-C``, ``--colsep``) and multiple input sources are refused when the template runs its inputs as code
+or selects its executable from them. Ordinary data consumers such as ``gzip``
+and ``echo`` remain supported with ``--plain``. With column or transform
+replacements (``{2}``, ``{.}``) or ``--colsep``, a template naming a shell or
+other runner anywhere is refused, even as data. This policy does not inspect
+script files or turn GNU Parallel into a sandbox.
 
 Benign forms include ``env NAME=value command``, ``env -i ... command``,
 ``set +x``, name-only ``compgen -e``, literal quoted documentation and heredoc
@@ -512,9 +655,30 @@ gptme ships with several built-in hooks that provide core functionality:
 
 **User Input**
 
-- ``elicitation``: Structured user input (forms, choices) in CLI
+- ``elicitation``: Structured user input (forms, choices) in CLI (the TUI answers in a dialog docked above the prompt)
 - ``server_elicit``: Elicitation via WebUI/API for server mode
 - ``form_autodetect``: Detects when assistant output contains form-like choices
+
+**Loop Control**
+
+- ``stuck_detect``: Before each step, nudges the model when it repeats the same
+  tool call(s) ``GPTME_STUCK_REPEAT_THRESHOLD`` times (default 3) since the last
+  real user message; non-interactive sessions end after
+  ``GPTME_STUCK_ESCALATE_MAX`` nudges (default 2). Interactive sessions are never
+  force-ended. A repeat is an identical call that also returns an identical
+  result: polling a command whose output keeps changing (``sleep 60; gh pr
+  checks N``, tailing a build log) is not stuck. Only the calls' own output
+  counts: hook notices (token/time awareness) are ignored. Identifiable run timings
+  (``in 0.53s``, ``timing: 12ms``, shell ``time`` output, Go test result timings)
+  and explicitly labelled clocks (``timing: 19:20:10``) are blanked. Unlabelled
+  elapsed-time columns and timestamp data (including watermarks and bracketed log
+  timestamps) remain progress: ambiguous values are preserved rather than risking
+  a false forced exit. A poll that returns the same
+  output every time still trips the detector, and in a non-interactive session
+  the second nudge is followed by a forced exit; raise the threshold or disable
+  with ``GPTME_STUCK_DETECT=0`` if needed. The hook runs after the subagent
+  steer and peer-message drains so a pending steer is delivered first. An
+  explicit ``HOOK_ALLOWLIST`` must include ``stuck_detect`` to enable it.
 
 **Code Quality**
 
@@ -556,6 +720,12 @@ Global hooks go in ``~/.config/gptme/config.toml`` and project hooks in
    command = "~/bin/save-agent-context"
    timeout = 30
    priority = 10
+
+   # Notify an out-of-band channel when the agent blocks on human input.
+   [[hooks.scripts]]
+   event = "turn.blocked"
+   command = "~/bin/notify-attention"
+   timeout = 10
 
 Hooks registered in Python are enabled and disabled at runtime through the
 registry, not through environment variables:

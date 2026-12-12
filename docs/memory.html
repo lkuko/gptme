@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Memory" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/memory.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme can carry context across conversations in several complementary ways: some you curate yourself, some the agent writes, and some are retrieved automatically based on what you are working on.,,..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme can carry context across conversations in several complementary ways: some you curate yourself, some the agent writes, and some are retrieved automatically based on what you are working on.,,..." />
 
     <title>Memory &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -636,6 +650,7 @@
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#memory-lessons-or-skills">Memory, lessons, or skills?</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#migrating-from-the-knowledge-base">Migrating from the knowledge base</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#retired-memory-plugins">Retired memory plugins</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cross-harness-memory">Cross-harness memory</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inspect-and-write-memory">Inspect and write memory</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-scope-in-the-memory-tool">Choosing scope in the memory tool</a></li>
@@ -704,9 +719,9 @@ harness, including Claude Code and Codex.</p></td>
 <td><p><a class="reference internal" href="#cross-harness-memory">Cross-harness memory</a></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">knowledge</span></code></p></td>
-<td><p><strong>Deprecated.</strong> Problem/resolution pairs stored as JSONL, superseded by
-<code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">memory</span></code>. The subgroup warns on use and will be removed in
-a future release.</p></td>
+<td><p><strong>Removed.</strong> Problem/resolution pairs stored as JSONL, superseded by
+<code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">memory</span></code>. Deprecated in v0.34.0; existing stores can still
+be migrated.</p></td>
 <td><p><a class="reference internal" href="#id1">Migrating from the knowledge base</a></p></td>
 </tr>
 <tr class="row-odd"><td><p>RAG</p></td>
@@ -760,13 +775,12 @@ runtime that live with a harness’s memory directory.</p>
 </section>
 <section id="migrating-from-the-knowledge-base">
 <span id="id1"></span><h2>Migrating from the knowledge base<a class="headerlink" href="#migrating-from-the-knowledge-base" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">knowledge</span></code> stored problem/resolution pairs in JSONL. It is
-deprecated: the subgroup prints a <code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code> and will be removed in
-a future release. Memory entries cover the same job, with typed entries and
-recall that every harness can read.</p>
-<p>Legacy JSONL entries are no longer injected into sessions by default. Existing
-<code class="docutils literal notranslate"><span class="pre">knowledge</span></code> save/list/search/delete commands and the stored JSONL remain
-available until retirement.</p>
+<p><code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">knowledge</span></code> stored problem/resolution pairs in JSONL. It was
+deprecated in v0.34.0 and has been removed. Memory entries cover the same job,
+with typed entries and recall that every harness can read.</p>
+<p>Legacy JSONL entries are no longer injected into sessions by default. The
+stored JSONL is left in place and is still read by the migration command and
+the opt-in <code class="docutils literal notranslate"><span class="pre">knowledge_inject</span></code> hook.</p>
 <p>For compatibility, explicitly include <code class="docutils literal notranslate"><span class="pre">knowledge_inject</span></code> in your hook
 allowlist:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span><span class="nv">HOOK_ALLOWLIST</span><span class="o">=</span>knowledge_inject,cli_confirm<span class="w"> </span>gptme
@@ -812,6 +826,25 @@ move a lesson into memory, copy its body into an entry (typically
 memory into a curated lesson, do the reverse. Remove the original either way,
 so the rule has one home.</p>
 </section>
+<section id="retired-memory-plugins">
+<h2>Retired memory plugins<a class="headerlink" href="#retired-memory-plugins" title="Link to this heading">#</a></h2>
+<p>Two experimental memory add-ons in gptme-contrib were removed in favour of the
+built-in memory described below:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">gptme-cc-memory</span></code>: hook-injected typed memory for Claude Code. Use the
+Claude Code hook under <a class="reference internal" href="#memory-triggered-matching"><span class="std std-ref">Triggered matching</span></a> and
+<code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">memory</span> <span class="pre">recall</span></code> instead; the entry format is the same.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gptme-user-memories</span></code>: a <code class="docutils literal notranslate"><span class="pre">SESSION_END</span></code> plugin that wrote facts about the
+user to <code class="docutils literal notranslate"><span class="pre">~/.config/gptme/user-memories/facts.md</span></code>. Save such facts with
+<code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">memory</span> <span class="pre">save</span> <span class="pre">NAME</span> <span class="pre">DESCRIPTION</span> <span class="pre">--type</span> <span class="pre">user</span> <span class="pre">--scope</span> <span class="pre">user</span></code> to keep
+them user-wide. The <code class="docutils literal notranslate"><span class="pre">memory</span></code> tool with <code class="docutils literal notranslate"><span class="pre">scope=&quot;user&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">type=&quot;user&quot;</span></code>
+saves the same kind of user-wide entry (<code class="docutils literal notranslate"><span class="pre">--scope</span> <span class="pre">user</span> <span class="pre">--type</span> <span class="pre">user</span></code> in
+Markdown/XML). Omitting the type preserves an existing entry’s type or
+defaults to <code class="docutils literal notranslate"><span class="pre">general</span></code> for a new entry. An existing
+<code class="docutils literal notranslate"><span class="pre">facts.md</span></code> still works as a plain <code class="docutils literal notranslate"><span class="pre">[prompt]</span> <span class="pre">files</span></code> entry; remove the plugin
+from <code class="docutils literal notranslate"><span class="pre">[plugins]</span></code>.</p></li>
+</ul>
+</section>
 <section id="cross-harness-memory">
 <h2>Cross-harness memory<a class="headerlink" href="#cross-harness-memory" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">memory</span></code> provides one local, Markdown-based memory store that can
@@ -837,9 +870,11 @@ selected root’s <code class="docutils literal notranslate"><span class="pre">M
 <p>The conversational <code class="docutils literal notranslate"><span class="pre">memory</span></code> tool uses the same root selector as the CLI.
 Choose <code class="docutils literal notranslate"><span class="pre">scope=&quot;user&quot;</span></code> for preferences or feedback that should follow you
 across projects; choose <code class="docutils literal notranslate"><span class="pre">project</span></code> for local facts or <code class="docutils literal notranslate"><span class="pre">cc</span></code> for the current
-workspace’s Claude Code memory directory. The native tool accepts <code class="docutils literal notranslate"><span class="pre">name</span></code>,
-<code class="docutils literal notranslate"><span class="pre">content</span></code>, and optional <code class="docutils literal notranslate"><span class="pre">scope</span></code>. In Markdown format:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>```memory review-in-parallel --scope user
+workspace’s Claude Code memory directory. Pass <code class="docutils literal notranslate"><span class="pre">type</span></code> (or <code class="docutils literal notranslate"><span class="pre">--type</span></code>) so the
+entry is stored as <code class="docutils literal notranslate"><span class="pre">user</span></code>, <code class="docutils literal notranslate"><span class="pre">feedback</span></code>, <code class="docutils literal notranslate"><span class="pre">project</span></code>, <code class="docutils literal notranslate"><span class="pre">reference</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">general</span></code>. The native tool accepts <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">content</span></code>, optional <code class="docutils literal notranslate"><span class="pre">scope</span></code>,
+and optional <code class="docutils literal notranslate"><span class="pre">type</span></code>. In Markdown format:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>```memory review-in-parallel --scope user --type user
 Check review feedback concurrently with CI rather than blocking on CI alone.
 This preference applies across projects.
 ```
@@ -847,17 +882,17 @@ This preference applies across projects.
 </div>
 <p>XML format carries the same shell-quoted arguments in its <code class="docutils literal notranslate"><span class="pre">args</span></code> attribute:</p>
 <div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;tool-use&gt;</span>
-<span class="nt">&lt;memory</span><span class="w"> </span><span class="na">args=</span><span class="s">"review-in-parallel --scope user"</span><span class="nt">&gt;</span>
+<span class="nt">&lt;memory</span><span class="w"> </span><span class="na">args=</span><span class="s">"review-in-parallel --scope user --type user"</span><span class="nt">&gt;</span>
 Check<span class="w"> </span>review<span class="w"> </span>feedback<span class="w"> </span>concurrently<span class="w"> </span>with<span class="w"> </span>CI<span class="w"> </span>rather<span class="w"> </span>than<span class="w"> </span>blocking<span class="w"> </span>on<span class="w"> </span>CI<span class="w"> </span>alone.
 This<span class="w"> </span>preference<span class="w"> </span>applies<span class="w"> </span>across<span class="w"> </span>projects.
 <span class="nt">&lt;/memory&gt;</span>
 <span class="nt">&lt;/tool-use&gt;</span>
 </pre></div>
 </div>
-<p>In XML, <code class="docutils literal notranslate"><span class="pre">--scope</span></code> is reserved for scope selection. To save a literal name
-containing that token, quote the entire name inside the attribute, for example
+<p>In XML, <code class="docutils literal notranslate"><span class="pre">--scope</span></code> and <code class="docutils literal notranslate"><span class="pre">--type</span></code> are reserved. To save a literal name
+containing those tokens, quote the entire name inside the attribute, for example
 <code class="docutils literal notranslate"><span class="pre">args=&quot;'deployment</span> <span class="pre">--scope</span> <span class="pre">user'&quot;</span></code>. Other unscoped XML names retain their
-whole-attribute behavior; serialized literal names with <code class="docutils literal notranslate"><span class="pre">--scope</span></code> are quoted.</p>
+whole-attribute behavior; serialized literal names with flags are quoted.</p>
 <p>Available scopes are <code class="docutils literal notranslate"><span class="pre">project</span></code>, <code class="docutils literal notranslate"><span class="pre">cc</span></code>, <code class="docutils literal notranslate"><span class="pre">agent</span></code>, <code class="docutils literal notranslate"><span class="pre">user</span></code>, and <code class="docutils literal notranslate"><span class="pre">explicit</span></code>.
 <code class="docutils literal notranslate"><span class="pre">project</span></code> requires an existing workspace <code class="docutils literal notranslate"><span class="pre">memory/</span></code> directory; <code class="docutils literal notranslate"><span class="pre">agent</span></code>
 requires an existing configured agent memory directory. <code class="docutils literal notranslate"><span class="pre">user</span></code> writes under
@@ -877,11 +912,31 @@ text; editing the memory does not add that metadata to the saved entry. The
 selected root is made absolute before confirmation and retained throughout
 confirmation and saving, even if the process directory changes. The shared writer updates the
 index under its existing policy and budget.</p>
-<p>Temporary Git worktrees retain their own project/CC identity under the existing
-workspace resolver. A project fact stays local to that worktree unless you
-explicitly configure a shared root; use <code class="docutils literal notranslate"><span class="pre">user</span></code> for cross-project feedback or
-a configured <code class="docutils literal notranslate"><span class="pre">agent</span></code> root for agent-wide knowledge. This tool does not remap
-a worktree to the primary checkout, migrate memories, or delete old entries.</p>
+<p>Project <code class="docutils literal notranslate"><span class="pre">memory/</span></code> stays local to the selected workspace, including a temporary
+Git worktree. The <code class="docutils literal notranslate"><span class="pre">cc</span></code> scope at a registered linked worktree root instead uses
+the main checkout’s CC memory directory, shared across worktrees of that
+repository. Ordinary subdirectory workspaces keep their own CC path. Use
+<code class="docutils literal notranslate"><span class="pre">project</span></code> for worktree-local facts, <code class="docutils literal notranslate"><span class="pre">user</span></code> for cross-project feedback, or a
+configured <code class="docutils literal notranslate"><span class="pre">agent</span></code> root for agent-wide knowledge.</p>
+<p>If Claude Code’s <code class="docutils literal notranslate"><span class="pre">autoMemoryDirectory</span></code> is set in user settings, the <code class="docutils literal notranslate"><span class="pre">cc</span></code>
+scope uses that directory instead. gptme reads <code class="docutils literal notranslate"><span class="pre">settings.json</span></code> under
+<code class="docutils literal notranslate"><span class="pre">CLAUDE_CONFIG_DIR</span></code> when set, otherwise under <code class="docutils literal notranslate"><span class="pre">~/.claude</span></code>. The default
+<code class="docutils literal notranslate"><span class="pre">projects/&lt;workspace-hash&gt;/memory/</span></code> directory also follows that config root.
+<code class="docutils literal notranslate"><span class="pre">~/</span></code> expands; relative memory paths are ignored. Both project settings files
+(<code class="docutils literal notranslate"><span class="pre">settings.json</span></code> and <code class="docutils literal notranslate"><span class="pre">settings.local.json</span></code>) are deliberately ignored:
+either can arrive in a clone or archive, and gptme does not have a separate
+approval flow for their memory redirects. Managed policy settings are not read.
+Existing entries in the default directory are not moved.</p>
+<p>Older gptme versions used the linked worktree’s own path to select its CC
+memory directory. Existing entries there are not moved or deleted, but that
+old directory is no longer searched automatically from the worktree root.
+To inspect those entries, set <code class="docutils literal notranslate"><span class="pre">GPTME_MEMORY_DIRS</span></code> to the old
+<code class="docutils literal notranslate"><span class="pre">~/.claude/projects/&lt;worktree-path-hash&gt;/memory/</span></code> directory when running
+<code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">memory</span> <span class="pre">list</span></code> or <code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">memory</span> <span class="pre">recall</span></code>. This override
+replaces the usual layered roots for that invocation. Before sharing an old
+entry, review whether it is worktree-specific; re-save shared facts with
+<code class="docutils literal notranslate"><span class="pre">--scope</span> <span class="pre">cc</span></code> after removing the override, or retain local facts in the
+worktree’s project <code class="docutils literal notranslate"><span class="pre">memory/</span></code>. No automatic migration or merging is performed.</p>
 <p>Saving is not the same as startup delivery: gptme loads the layered indexes
 within its shared prompt budget, not every full entry. Claude Code’s native
 auto-load covers its project CC index, not an arbitrary user root; configure
@@ -913,8 +968,9 @@ entries, policy, or index. <code class="docutils literal notranslate"><span clas
 invocation, but cannot raise it. Edit the policy to change the persistent cap.</p>
 <p>In a managed root, <code class="docutils literal notranslate"><span class="pre">save</span></code> regenerates the selected view. New entries stay
 unselected until explicitly added to the policy. Updating an entry preserves
-its lifecycle, provenance, and omitted title/type/metadata; supplied description
-and body replace the previous values. Updating an existing entry requires valid
+its lifecycle, provenance, and omitted title/type/metadata/body; supplied
+description and body replace the previous values. Empty or whitespace-only stdin counts as no body;
+pass an empty <code class="docutils literal notranslate"><span class="pre">--body-file</span></code> to clear one. Updating an existing entry requires valid
 frontmatter, including in a legacy root. Lenient parsing remains available for
 reads, but writes refuse malformed YAML instead of silently discarding fields
 while attempting a repair. Correct that file’s frontmatter before saving again.
@@ -1044,11 +1100,32 @@ empty <code class="docutils literal notranslate"><span class="pre">additionalCon
 Pass <code class="docutils literal notranslate"><span class="pre">--dedup-session</span></code> to deliver each entry at most once per session: the
 <code class="docutils literal notranslate"><span class="pre">session_id</span></code> comes from the hook payload (or <code class="docutils literal notranslate"><span class="pre">--session-id</span></code> for plain text),
 and delivered entry paths are kept in the gptme state directory, keyed by a hash
-of the id and pruned after a week. Wrappers that need a different policy can
+of the id and pruned after a week. For plain-text prompts, <code class="docutils literal notranslate"><span class="pre">--dedup-session</span></code>
+without a session id is a usage error (pass <code class="docutils literal notranslate"><span class="pre">--session-id</span></code>); with
+<code class="docutils literal notranslate"><span class="pre">-</span></code> as the prompt (<code class="docutils literal notranslate"><span class="pre">--prompt</span> <span class="pre">-</span></code> or positional) a missing id only warns and
+the entries are still delivered. Wrappers that need a different policy can
 call <code class="docutils literal notranslate"><span class="pre">gptme.memory.match.match_memories</span></code> and <code class="docutils literal notranslate"><span class="pre">filter_unseen</span></code> themselves and
 apply their own injection budget to the returned entries, scores, and
 <code class="docutils literal notranslate"><span class="pre">matched_by</span></code> reasons. <code class="docutils literal notranslate"><span class="pre">-k</span></code> (default 5) and <code class="docutils literal notranslate"><span class="pre">--body-chars</span></code>
 (default 1200 Unicode code points) are hard caps, not a substitute for that.</p>
+<p><strong>Lessons.</strong> A rule kept as a lesson (see <a class="reference internal" href="lessons.html"><span class="doc">Lessons</span></a>) lives outside the
+memory roots, so by default <code class="docutils literal notranslate"><span class="pre">memory</span> <span class="pre">match</span></code> cannot see it, and a harness that
+only runs this command never gets it. <code class="docutils literal notranslate"><span class="pre">--lessons</span></code> adds the directories
+gptme’s own lesson index reads (user and workspace <code class="docutils literal notranslate"><span class="pre">lessons/</span></code>, <code class="docutils literal notranslate"><span class="pre">[lessons]</span>
+<span class="pre">dirs</span></code> from <code class="docutils literal notranslate"><span class="pre">gptme.toml</span></code>, <code class="docutils literal notranslate"><span class="pre">GPTME_LESSONS_EXTRA_DIRS</span></code>); <code class="docutils literal notranslate"><span class="pre">--lesson-dir</span> <span class="pre">PATH</span></code>
+(repeatable) adds a specific directory, such as a shared lesson collection:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>gptme-util<span class="w"> </span>memory<span class="w"> </span>match<span class="w"> </span><span class="s2">"add --no-session-persistence to the call"</span><span class="w"> </span>--lesson-dir<span class="w"> </span>~/gptme-contrib/lessons
+</pre></div>
+</div>
+<p>Active lessons trigger on their <code class="docutils literal notranslate"><span class="pre">keywords</span></code> and <code class="docutils literal notranslate"><span class="pre">patterns</span></code> only. Skill
+names, <code class="docutils literal notranslate"><span class="pre">tools</span></code>, and Cursor rules (whose keywords are generated from globs)
+do not trigger here, so a skill without keywords or patterns stays silent. A
+skill listed in an <code class="docutils literal notranslate"><span class="pre">index.json</span></code> manifest keeps the triggers in its
+<code class="docutils literal notranslate"><span class="pre">SKILL.md</span></code> as well as the manifest’s keywords. A lesson hit is reported with scope and type <code class="docutils literal notranslate"><span class="pre">lesson</span></code>
+and its file path, is ranked with memories by score (memories first on a tie),
+and is subject to the same <code class="docutils literal notranslate"><span class="pre">-k</span></code>, <code class="docutils literal notranslate"><span class="pre">--body-chars</span></code> and <code class="docutils literal notranslate"><span class="pre">--dedup-session</span></code>
+limits. Lesson files are parsed on each call; keep the directories you pass to
+the ones you want matched.</p>
 <p>Matching uses the same layered-root precedence as the rest of the store:
 superseded and historical entries stay excluded, a nearer entry of any status
 occupies the name, and index selection does not restrict who can trigger.
@@ -1057,7 +1134,24 @@ spaces or punctuation. Empty keywords and a lone <code class="docutils literal n
 matching keyword scores one point. Equal scores keep name order.</p>
 <section id="claude-code-hook">
 <h3>Claude Code hook<a class="headerlink" href="#claude-code-hook" title="Link to this heading">#</a></h3>
-<p>Add the command below to a <code class="docutils literal notranslate"><span class="pre">UserPromptSubmit</span></code> hook in
+<p><strong>Recommended: one command.</strong> <code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">hooks</span> <span class="pre">install</span></code> registers
+<code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">hooks</span> <span class="pre">run</span></code> for <code class="docutils literal notranslate"><span class="pre">UserPromptSubmit</span></code> and for <code class="docutils literal notranslate"><span class="pre">PreToolUse</span></code> on every
+tool (edits, writes, subagent dispatches and messages to other agents included),
+in the workspace <code class="docutils literal notranslate"><span class="pre">.claude/settings.json</span></code> (or <code class="docutils literal notranslate"><span class="pre">~/.claude/settings.json</span></code> with
+<code class="docutils literal notranslate"><span class="pre">--global</span></code>). That one hook injects matching lessons (workspace, user and
+<code class="docutils literal notranslate"><span class="pre">[lessons]</span> <span class="pre">dirs</span></code>) and keyworded memories, once per session, with a short
+<code class="docutils literal notranslate"><span class="pre">PreToolUse</span></code> cooldown. <code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">hooks</span> <span class="pre">status</span></code> shows whether both events
+are installed. Set <code class="docutils literal notranslate"><span class="pre">GPTME_LESSONS_INCLUDE_MEMORIES=false</span></code> to leave memories
+out of it.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>gptme-util<span class="w"> </span>hooks<span class="w"> </span>install<span class="w"> </span>--global
+<span class="gp">$ </span>gptme-util<span class="w"> </span>hooks<span class="w"> </span>status
+</pre></div>
+</div>
+<p>Do not add a <code class="docutils literal notranslate"><span class="pre">memory</span> <span class="pre">match</span></code> hook on top of it: both would inject the same
+rule. Use the manual configuration below only when you need what <code class="docutils literal notranslate"><span class="pre">hooks</span> <span class="pre">run</span></code>
+does not offer, such as <code class="docutils literal notranslate"><span class="pre">--lesson-dir</span></code> for a shared lesson collection outside
+your configured dirs, or <code class="docutils literal notranslate"><span class="pre">memory</span> <span class="pre">recall</span></code> at the start of a turn.</p>
+<p><strong>Manual configuration.</strong> Add the command below to a <code class="docutils literal notranslate"><span class="pre">UserPromptSubmit</span></code> hook in
 <code class="docutils literal notranslate"><span class="pre">.claude/settings.json</span></code>. It reads Claude Code’s JSON event from stdin and
 returns a valid <code class="docutils literal notranslate"><span class="pre">additionalContext</span></code> response:</p>
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
@@ -1093,6 +1187,18 @@ relevant memory. <code class="docutils literal notranslate"><span class="pre">Pr
 <code class="docutils literal notranslate"><span class="pre">--dedup-session</span></code> on it; without the flag an entry whose keyword keeps
 matching is re-injected each time. Keep the executable on Claude Code’s hook <code class="docutils literal notranslate"><span class="pre">PATH</span></code>; if the
 workspace uses an isolated environment, call its absolute <code class="docutils literal notranslate"><span class="pre">gptme-util</span></code> path.</p>
+<p>To let lessons trigger too, add <code class="docutils literal notranslate"><span class="pre">--lessons</span></code> (or <code class="docutils literal notranslate"><span class="pre">--lesson-dir</span> <span class="pre">PATH</span></code>) to the
+<code class="docutils literal notranslate"><span class="pre">memory</span> <span class="pre">match</span></code> command. To also catch a rule from the user’s prompt, not only
+from the agent’s pending tool call, add the same <code class="docutils literal notranslate"><span class="pre">memory</span> <span class="pre">match</span></code> command as a
+second <code class="docutils literal notranslate"><span class="pre">UserPromptSubmit</span></code> hook next to <code class="docutils literal notranslate"><span class="pre">memory</span> <span class="pre">recall</span></code>; with
+<code class="docutils literal notranslate"><span class="pre">--dedup-session</span></code> both events share one delivered set per session:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"command"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"gptme-util memory match --prompt - --format hook-json --dedup-session --lessons"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"timeout"</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
+<span class="p">}</span>
+</pre></div>
+</div>
 </section>
 <section id="codex-agents-md-integration">
 <h3>Codex / AGENTS.md integration<a class="headerlink" href="#codex-agents-md-integration" title="Link to this heading">#</a></h3>
@@ -1114,9 +1220,12 @@ sessions.</p>
 <p>Valid <code class="docutils literal notranslate"><span class="pre">--type</span></code> values match Claude Code’s memory taxonomy: <code class="docutils literal notranslate"><span class="pre">user</span></code>,
 <code class="docutils literal notranslate"><span class="pre">feedback</span></code>, <code class="docutils literal notranslate"><span class="pre">project</span></code>, <code class="docutils literal notranslate"><span class="pre">reference</span></code>.</p>
 <p>The entry is written to project <code class="docutils literal notranslate"><span class="pre">memory/</span></code> when that directory exists,
-otherwise to <code class="docutils literal notranslate"><span class="pre">~/.claude/projects/&lt;workspace-hash&gt;/memory/</span></code>. The selector
-checks existence, not writability: an unwritable project directory makes
-<code class="docutils literal notranslate"><span class="pre">save</span></code> fail rather than falling back.</p>
+otherwise to <code class="docutils literal notranslate"><span class="pre">~/.claude/projects/&lt;workspace-hash&gt;/memory/</span></code>. A registered
+linked git worktree uses the main checkout’s hash, so gptme and Claude Code
+share one CC memory directory across worktrees of the same repository.
+Nested workspaces that are not linked worktrees still hash their own path.
+The selector checks existence, not writability: an unwritable project
+directory makes <code class="docutils literal notranslate"><span class="pre">save</span></code> fail rather than falling back.</p>
 <p><code class="docutils literal notranslate"><span class="pre">gptme-util</span> <span class="pre">memory</span> <span class="pre">recall</span></code> (and the Claude Code hook) search every
 layered root, so other harnesses see the entry on their next recall.
 gptme’s session-start workspace prompt also loads the indexes of every
@@ -1189,6 +1298,7 @@ instead. Invalid JSON, a non-object, or a reserved key fails before writing.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#memory-lessons-or-skills">Memory, lessons, or skills?</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#migrating-from-the-knowledge-base">Migrating from the knowledge base</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#retired-memory-plugins">Retired memory plugins</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cross-harness-memory">Cross-harness memory</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inspect-and-write-memory">Inspect and write memory</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-scope-in-the-memory-tool">Choosing scope in the memory tool</a></li>

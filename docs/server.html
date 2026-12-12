@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Server" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/server.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme-server serves the web UI and the REST API. This page covers running and hosting it; see Web for the interfaces it serves. Installation: To use gptme’s server capabilities, install with server..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme-server serves the web UI and the REST API. This page covers running and hosting it; see Web for the interfaces it serves. Installation: To use gptme’s server capabilities, install with server..." />
 
     <title>Server &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -635,6 +649,7 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation">Installation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a2a-behind-an-authenticated-proxy">A2A behind an authenticated proxy</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#teaching-agents-about-app-previews">Teaching agents about app previews</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#self-hosting-with-docker-compose">Self-Hosting with Docker Compose</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#production-deployment-nginx-reverse-proxy">Production Deployment: nginx Reverse Proxy</a></li>
@@ -675,6 +690,63 @@ running and hosting it; see <a class="reference internal" href="webui.html"><spa
 <p>The server and modern web UI share one origin by default, so no separate
 frontend process or CORS configuration is required.</p>
 <p>For more CLI options, see the <a class="reference internal" href="cli/gptme-server.html"><span class="doc">CLI reference</span></a>.</p>
+</section>
+<section id="a2a-behind-an-authenticated-proxy">
+<h2>A2A behind an authenticated proxy<a class="headerlink" href="#a2a-behind-an-authenticated-proxy" title="Link to this heading">#</a></h2>
+<p>The Agent2Agent card is at <code class="docutils literal notranslate"><span class="pre">/.well-known/agent-card.json</span></code> and JSON-RPC
+<code class="docutils literal notranslate"><span class="pre">SendMessage</span></code> / <code class="docutils literal notranslate"><span class="pre">GetTask</span></code> at <code class="docutils literal notranslate"><span class="pre">/api/a2a</span></code>. Local callers retain the normal
+server bearer authentication. Peer headers do not authenticate a caller.</p>
+<p>For an isolated ingress that authenticates peers, overwrites their headers,
+and prevents direct access to the server, operators may explicitly enable:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">GPTME_TRUST_PROXY_HEADERS=true</span></code>: use <code class="docutils literal notranslate"><span class="pre">X-Forwarded-Prefix</span></code> for card
+discovery. It must match <code class="docutils literal notranslate"><span class="pre">/api/v1/instances/&lt;id&gt;</span></code> with one ASCII
+alphanumeric/underscore/hyphen ID segment. Invalid or conflicting mounts
+return HTTP 400. Genuine WSGI <code class="docutils literal notranslate"><span class="pre">SCRIPT_NAME</span></code> mounts work independently.
+This does not enable forwarded-host or forwarded-protocol trust.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GPTME_A2A_TRUST_PEER_HEADERS=true</span></code>: trust the proxy’s
+<code class="docutils literal notranslate"><span class="pre">X-A2A-Peer-Grant-Id</span></code> (1–128 ASCII alphanumeric/underscore/hyphen
+characters). A peer can read/resume only its own tasks; requests without a
+peer grant remain instance-owner requests. Owner authorization does not
+reassign a peer-owned task: resuming that task through A2A still acquires
+capacity against its original grant, including when the owner resumes it.
+The proxy must strip peer identity headers from owner requests and overwrite
+them on peer requests.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GPTME_A2A_MAX_ACTIVE_TASKS_PER_GRANT</span></code>: positive integer, default <code class="docutils literal notranslate"><span class="pre">1</span></code>.
+A SQLite ledger in the logs root atomically reserves capacity before work
+starts. Timeout/disconnect, tool approval and continued background work do
+not release capacity. A terminal resume reacquires a slot. Completion is
+reconciled from the worker’s terminal event, not an idle HTTP connection.
+Tool execution is not auto-approved: the instance owner must approve waiting
+tools through the normal server UI/API. Registered peer sessions awaiting
+approval are retained by idle cleanup so owner approval can finish the task.
+Peers cannot approve their own tools through A2A. A terminal task that is busy
+with an unrelated owner turn rejects peer resume before reserving capacity.</p></li>
+</ul>
+<p>Both trust switches default off. Never enable peer-header trust on a server
+reachable outside the authenticating proxy. This is not a replacement for
+network isolation, proxy authentication, scopes or grant revocation. Peer work
+uses the instance’s existing execution permissions and budget.</p>
+<p>All A2A requests consult <code class="docutils literal notranslate"><span class="pre">a2a-reservations.sqlite3</span></code> for ownership consistency,
+including instance-owner requests with peer-header trust disabled. Both trust
+switches default off, but this storage requirement is unconditional: the logs
+root must be writable and ledger initialization takes a bounded SQLite write
+lock, even for task reads. Contention can delay or reject owner requests as well
+as peer requests; disabling peer-header trust does not bypass ledger checks.
+Keep the logs root and <code class="docutils literal notranslate"><span class="pre">a2a-reservations.sqlite3</span></code> on durable local storage.
+Active reservations survive restart and fail closed when worker completion is
+unknown; creating a viewer session is not completion evidence. Operators must
+verify a stopped task before explicitly repairing its retained reservation;
+there is no automatic TTL release. Missing/corrupt ownership records deny A2A
+access for both peers and the instance owner rather than exposing another task
+or bypassing reservation accounting. The owner retains normal conversation
+access through the non-A2A API for inspection and repair. SQLite operational
+failures (such as a busy or read-only ledger) instead return an internal error;
+callers must not treat storage unavailability as proof that a task is missing.
+An invalid/nonpositive
+active-task limit fails peer admission closed with an internal error; operators
+must correct that environment setting before retrying. This change does not
+enable any platform peer grants or alter egress policy.</p>
 </section>
 <section id="teaching-agents-about-app-previews">
 <span id="server-preview-guidance"></span><h2>Teaching agents about app previews<a class="headerlink" href="#teaching-agents-about-app-previews" title="Link to this heading">#</a></h2>
@@ -871,6 +943,11 @@ to that UI’s origin and enable the Compose <code class="docutils literal notra
 important part: without them nginx buffers the SSE stream and the chat appears
 to hang until each full response is ready, instead of streaming token by
 token.</p>
+<p><code class="docutils literal notranslate"><span class="pre">X-Forwarded-Proto</span></code> matters too: the server uses it to mark the auth
+cookie <code class="docutils literal notranslate"><span class="pre">Secure</span></code> and to recognize <code class="docutils literal notranslate"><span class="pre">https://</span></code> requests from the bundled UI
+as same-origin. Keep <code class="docutils literal notranslate"><span class="pre">Host</span></code> set to the hostname (and port, if it is not
+the default) that browsers use, or cookie-authenticated uploads from the UI
+are rejected as cross-origin.</p>
 </div>
 <p><strong>Local-only access.</strong> If you only want the server reachable from the host
 itself (for example, behind a VPN or an SSH tunnel), skip the proxy entirely and
@@ -925,8 +1002,11 @@ regardless of bind address. Loopback is a transport boundary, not an identity
 boundary: another local process must not gain shell and config access merely by
 reaching <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code>. A small set of public routes remain unauthenticated: the
 API root (<code class="docutils literal notranslate"><span class="pre">/api/v2</span></code>), version info (<code class="docutils literal notranslate"><span class="pre">/api/v2/version</span></code>), config metadata
-(<code class="docutils literal notranslate"><span class="pre">/api/v2/config</span></code>), Prometheus metrics (<code class="docutils literal notranslate"><span class="pre">/api/v0/metrics</span></code>), and the API
-documentation at <code class="docutils literal notranslate"><span class="pre">/api/docs/</span></code>. Set <code class="docutils literal notranslate"><span class="pre">GPTME_SERVER_TOKEN</span></code> to a fixed value;
+(<code class="docutils literal notranslate"><span class="pre">/api/v2/config</span></code>), Prometheus metrics (<code class="docutils literal notranslate"><span class="pre">/api/v0/metrics</span></code>), the liveness
+probe (<code class="docutils literal notranslate"><span class="pre">/api/v2/server/health</span></code>, which reports session counts, an overall
+health level, and each slot’s short ID, whether it is generating, and its
+elapsed generation time when known), and the API documentation at
+<code class="docutils literal notranslate"><span class="pre">/api/docs/</span></code>. Set <code class="docutils literal notranslate"><span class="pre">GPTME_SERVER_TOKEN</span></code> to a fixed value;
 if unset the server generates one and prints it at startup.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">GPTME_DISABLE_AUTH</span></code> disables bearer checks entirely
@@ -957,10 +1037,28 @@ server access:</p>
 <p>A malicious web page cannot send credentialed cross-origin JSON requests
 to the local server because the browser’s CORS preflight blocks them: the
 server does not return <code class="docutils literal notranslate"><span class="pre">Access-Control-Allow-Origin</span></code> headers for arbitrary
-origins (only for the configured <code class="docutils literal notranslate"><span class="pre">--cors-origin</span></code>). Plain forms can POST
-without CORS, but cannot set <code class="docutils literal notranslate"><span class="pre">Content-Type:</span> <span class="pre">application/json</span></code>, so the
-server rejects them as malformed.</p>
-<p><strong>2. DNS Rebinding</strong></p>
+origins (only for the configured <code class="docutils literal notranslate"><span class="pre">--cors-origin</span></code>).</p>
+<p>Preflight alone is not enough. <code class="docutils literal notranslate"><span class="pre">multipart/form-data</span></code> and <code class="docutils literal notranslate"><span class="pre">text/plain</span></code>
+requests need no preflight, and the <code class="docutils literal notranslate"><span class="pre">SameSite=Lax</span></code> auth cookie is still sent
+by <em>same-site</em> pages, which includes any other port on the same host (for
+example an agent-started dev server on <code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8888</span></code>). So every
+state-changing request (<code class="docutils literal notranslate"><span class="pre">POST</span></code>/<code class="docutils literal notranslate"><span class="pre">PUT</span></code>/<code class="docutils literal notranslate"><span class="pre">PATCH</span></code>/<code class="docutils literal notranslate"><span class="pre">DELETE</span></code>) authenticated
+only by the cookie is checked if it includes an <code class="docutils literal notranslate"><span class="pre">Origin</span></code> or <code class="docutils literal notranslate"><span class="pre">Referer</span></code>.
+The server checks <code class="docutils literal notranslate"><span class="pre">Origin</span></code> first and falls back to <code class="docutils literal notranslate"><span class="pre">Referer</span></code> if <code class="docutils literal notranslate"><span class="pre">Origin</span></code>
+is absent. If the source does not match the server’s own origin or a named
+<code class="docutils literal notranslate"><span class="pre">--cors-origin</span></code>, the server returns <code class="docutils literal notranslate"><span class="pre">403</span></code>. Requests with neither source
+header are allowed for non-browser clients. Requests with an
+<code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header are also exempt from this check, since a forged
+browser request cannot set one; an empty or invalid bearer token is rejected
+rather than falling back to the cookie.</p>
+<p><strong>2. Clickjacking</strong></p>
+<p>The bundled UI is served with <code class="docutils literal notranslate"><span class="pre">X-Frame-Options:</span> <span class="pre">SAMEORIGIN</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Content-Security-Policy:</span> <span class="pre">frame-ancestors</span> <span class="pre">'self'</span></code> (plus any named
+<code class="docutils literal notranslate"><span class="pre">--cors-origin</span></code>), so other origins cannot frame an authenticated UI.</p>
+<p>The public <code class="docutils literal notranslate"><span class="pre">/api/docs/</span></code> page loads Swagger UI from unpkg pinned with
+Subresource Integrity and a restrictive Content-Security-Policy, so a
+compromised CDN cannot run script on the origin that owns the auth cookie.</p>
+<p><strong>3. DNS Rebinding</strong></p>
 <p>A malicious site can re-resolve its hostname to <code class="docutils literal notranslate"><span class="pre">127.0.0.1</span></code> after the page
 loads and thereby bypass CORS. Bearer authentication still blocks access to
 capability-bearing routes because the page does not possess the token. If an
@@ -975,6 +1073,18 @@ security boundary — the agent can navigate anywhere from there.</p></li>
 <li><p><em>Protecting one user from another on a shared server:</em> gptme-server is
 single-user by design. Multi-user setups must gate access at the network
 or OS level.</p></li>
+<li><p><em>A deliberately acting tool granting itself saved approval:</em> “Accept for this
+session” keeps its record outside the conversation log and config, so an
+accidental <code class="docutils literal notranslate"><span class="pre">approval_policy</span> <span class="pre">=</span> <span class="pre">&quot;session&quot;</span></code> write in <code class="docutils literal notranslate"><span class="pre">config.toml</span></code> cannot
+grant consent. It is <strong>not a security boundary</strong> against a tool running as
+the same user: that tool can read the conversation nonce, forge the record,
+or rewrite the installed gptme code. Closing this requires a separate user or
+a filesystem sandbox or container for tool processes. gptme does not enable
+that by default, so normal CLI and unsandboxed server behavior keeps the
+server user’s access to logs, config, server state, and installed code.
+<code class="docutils literal notranslate"><span class="pre">GPTME_SANDBOX</span></code> does not close it: no backend confines file tools such as
+<code class="docutils literal notranslate"><span class="pre">save</span></code>, <code class="docutils literal notranslate"><span class="pre">append</span></code>, <code class="docutils literal notranslate"><span class="pre">patch</span></code>, and <code class="docutils literal notranslate"><span class="pre">read</span></code>, which run inside the server
+process (see <a class="reference internal" href="security.html"><span class="doc">Security</span></a>).</p></li>
 </ul>
 </section>
 <section id="workspace-patch-semantics">
@@ -1089,6 +1199,7 @@ minimize confused-deputy risk without breaking legitimate workflows.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation">Installation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a2a-behind-an-authenticated-proxy">A2A behind an authenticated proxy</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#teaching-agents-about-app-previews">Teaching agents about app previews</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#self-hosting-with-docker-compose">Self-Hosting with Docker Compose</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#production-deployment-nginx-reverse-proxy">Production Deployment: nginx Reverse Proxy</a></li>

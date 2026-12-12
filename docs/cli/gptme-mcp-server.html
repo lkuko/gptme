@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="gptme-mcp-server" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/cli/gptme-mcp-server.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="Expose gptme tools as an MCP server over stdio. Connect this server to Claude Desktop, Cursor, or any MCP-compatible client. For a coding agent such as Claude Code, use--profile agent. Claude Deskt..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="Expose gptme tools as an MCP server over stdio. Connect this server to Claude Desktop, Cursor, or any MCP-compatible client. For a coding agent such as Claude Code, use--profile agent. Claude Deskt..." />
 
     <title>gptme-mcp-server &#8212; gptme</title>
   
@@ -253,6 +261,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tools/complete.html">Complete</a></li>
@@ -353,6 +362,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -365,6 +375,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.34.0.html">v0.34.0</a></li>
@@ -635,9 +649,11 @@
   <section id="gptme-mcp-server">
 <h1>gptme-mcp-server<a class="headerlink" href="#gptme-mcp-server" title="Link to this heading">#</a></h1>
 <p>Expose gptme tools as an MCP server over stdio.</p>
-<p>Connect this server to Claude Desktop, Cursor, or any MCP-compatible client.</p>
+<p>Connect this server to Claude Desktop, Cursor, or any MCP-compatible client.
+For a coding agent such as Claude Code, use <code class="docutils literal notranslate"><span class="pre">--profile</span> <span class="pre">agent</span></code>.</p>
 <div class="line-block">
-<div class="line">Claude Desktop config (~/.claude/claude_desktop_config.json):</div>
+<div class="line">Claude Desktop config (claude_desktop_config.json; on macOS in</div>
+<div class="line">~/Library/Application Support/Claude/):</div>
 <div class="line-block">
 <div class="line">{</div>
 <div class="line-block">
@@ -661,9 +677,20 @@
 </div>
 <p class="rubric">Options</p>
 <dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-gptme-mcp-server-profile">
+<span class="sig-name descname"><span class="pre">--profile</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;profile&gt;</span></span><a class="headerlink" href="#cmdoption-gptme-mcp-server-profile" title="Link to this definition">#</a></dt>
+<dd><p>Tool preset. ‘default’ (shell,ipython,save,append,read) suits clients without a shell, like Claude Desktop. ‘agent’ (ask_model,search_chats) suits coding agents like Claude Code, Codex and Cursor, which already have their own shell and file tools.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Options<span class="colon">:</span></dt>
+<dd class="field-odd"><p>default | agent</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-gptme-mcp-server-tools">
 <span class="sig-name descname"><span class="pre">--tools</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;TOOLS&gt;</span></span><a class="headerlink" href="#cmdoption-gptme-mcp-server-tools" title="Link to this definition">#</a></dt>
-<dd><p>Comma-separated list of tools to expose. Default: shell,ipython,save,append,read</p>
+<dd><p>Comma-separated list of tools to expose; overrides –profile.</p>
 </dd></dl>
 
 <dl class="std option">

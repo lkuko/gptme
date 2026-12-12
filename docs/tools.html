@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Tools" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/tools.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme’s tools enable AI agents to execute code, edit files, browse the web, process images, and interact with your computer. Overview: Each tool has its own reference page, listed here by category...." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme’s tools enable AI agents to execute code, edit files, browse the web, process images, and interact with your computer. Overview: Each tool has its own reference page, listed here by category...." />
 
     <title>Tools &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -716,6 +730,7 @@
 <li><p><a class="reference internal" href="tools/choice.html"><span class="doc">Choice</span></a> - Present multiple-choice options to the user</p></li>
 <li><p><a class="reference internal" href="tools/elicit.html"><span class="doc">Elicit</span></a> - Request structured single-field input from the user</p></li>
 <li><p><a class="reference internal" href="tools/form.html"><span class="doc">Form</span></a> - Present a multi-field form for structured user input</p></li>
+<li><p><a class="reference internal" href="tools/feedback.html"><span class="doc">Feedback</span></a> - Report a gptme problem to the developers, sent only with the user’s approval</p></li>
 </ul>
 </section>
 <section id="advanced-workflows">
@@ -956,18 +971,19 @@ true when the other tool is loaded, and a model that reads it will happily call
 a tool it does not have. Two mechanisms keep this coherent:</p>
 <p><strong>Conditional blocks</strong> in <code class="docutils literal notranslate"><span class="pre">instructions</span></code>, <code class="docutils literal notranslate"><span class="pre">instructions_format</span></code> and
 <code class="docutils literal notranslate"><span class="pre">examples</span></code> are rendered against the loaded toolset when the prompt is built:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Do **not** use vision for:
-{% if tools: read, browser %}
-- Images at a URL — fetch with `read` or visit with `browser` instead
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>{% if tools: read, browser %}
+Do **not** use vision for images at a URL — fetch with `read` or visit with `browser` instead.
 {% elif tools: read %}
-- Images at a URL — fetch with `read` first, then pass the local path
+Do **not** use vision for images at a URL — fetch with `read` first, then pass the local path.
 {% endif %}
 </pre></div>
 </div>
 <p>A branch is taken when <em>all</em> the listed tools are loaded; <code class="docutils literal notranslate"><span class="pre">{%</span> <span class="pre">elif</span> <span class="pre">%}</span></code> and
 <code class="docutils literal notranslate"><span class="pre">{%</span> <span class="pre">else</span> <span class="pre">%}</span></code> behave as expected; blocks do not nest. A marker on its own
 line removes the whole line, so lists stay tidy. Generated documentation
-renders every branch as if all tools were loaded.</p>
+renders every branch as if all tools were loaded.
+Keep a heading or lead-in inside the block that needs it: a heading outside
+the block is left dangling when no branch is taken.</p>
 <p><strong>Companion tools</strong> are declared with <code class="docutils literal notranslate"><span class="pre">requires_tools</span></code> on the <code class="docutils literal notranslate"><span class="pre">ToolSpec</span></code>.
 Enabling <code class="docutils literal notranslate"><span class="pre">hashline_edit</span></code> loads <code class="docutils literal notranslate"><span class="pre">read</span></code> as well (its edits are anchored to
 <code class="docutils literal notranslate"><span class="pre">read</span></code>’s snapshot tags), even though <code class="docutils literal notranslate"><span class="pre">read</span></code> is disabled by default on its

@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Tool Formats" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/tool-formats.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="gptme can hand tools to a model in three different ways, selected with--tool-format: markdown — fenced code blocks (the default), xml — XML-tagged blocks, tool — the provider’s native tool/function..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="gptme can hand tools to a model in three different ways, selected with--tool-format: markdown — fenced code blocks (the default), xml — XML-tagged blocks, tool — the provider’s native tool/function..." />
 
     <title>Tool Formats &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -753,12 +767,15 @@ be shortened for this format. Accuracy is also more sensitive to context rot in
 long sessions — see the benchmark cited in <a class="reference internal" href="tools.html"><span class="doc">Tools</span></a>.</p>
 <p>Note that <code class="docutils literal notranslate"><span class="pre">tool</span></code> mode still parses markdown code blocks in addition to native
 tool calls, so <code class="docutils literal notranslate"><span class="pre">/impersonate</span></code> and hand-written blocks keep working.</p>
-<p><strong>Not every provider supports it.</strong> On the OpenAI-compatible chat-completions
-path, native tools are only accepted for <code class="docutils literal notranslate"><span class="pre">openai</span></code>, <code class="docutils literal notranslate"><span class="pre">azure</span></code>, <code class="docutils literal notranslate"><span class="pre">openrouter</span></code>,
-<code class="docutils literal notranslate"><span class="pre">deepseek</span></code>, <code class="docutils literal notranslate"><span class="pre">moonshot</span></code>, <code class="docutils literal notranslate"><span class="pre">local</span></code>, and custom providers. Selecting
-<code class="docutils literal notranslate"><span class="pre">--tool-format</span> <span class="pre">tool</span></code> on e.g. <code class="docutils literal notranslate"><span class="pre">gemini</span></code>, <code class="docutils literal notranslate"><span class="pre">xai</span></code>, <code class="docutils literal notranslate"><span class="pre">groq</span></code>, <code class="docutils literal notranslate"><span class="pre">nvidia</span></code> or
-<code class="docutils literal notranslate"><span class="pre">requesty</span></code> raises an error rather than silently degrading. Anthropic, the
-OpenAI Responses API, and <code class="docutils literal notranslate"><span class="pre">openai-subscription</span></code> all support it.</p>
+<p><strong>Provider support.</strong> On the OpenAI-compatible chat-completions path, native
+tools are accepted for every OpenAI-compatible provider (<code class="docutils literal notranslate"><span class="pre">openai</span></code>, <code class="docutils literal notranslate"><span class="pre">azure</span></code>,
+<code class="docutils literal notranslate"><span class="pre">openrouter</span></code>, <code class="docutils literal notranslate"><span class="pre">deepseek</span></code>, <code class="docutils literal notranslate"><span class="pre">moonshot</span></code>, <code class="docutils literal notranslate"><span class="pre">gemini</span></code>, <code class="docutils literal notranslate"><span class="pre">xai</span></code>, <code class="docutils literal notranslate"><span class="pre">groq</span></code>,
+<code class="docutils literal notranslate"><span class="pre">nvidia</span></code>, <code class="docutils literal notranslate"><span class="pre">requesty</span></code>, <code class="docutils literal notranslate"><span class="pre">local</span></code> and others), plus custom and plugin
+providers. When gptme converts tool definitions on that path for a provider
+outside that set, it raises an error rather than silently degrading.
+Anthropic, the OpenAI Responses API, and <code class="docutils literal notranslate"><span class="pre">openai-subscription</span></code> all support it.
+The <code class="docutils literal notranslate"><span class="pre">mock</span></code> test provider accepts <code class="docutils literal notranslate"><span class="pre">--tool-format</span> <span class="pre">tool</span></code> but ignores tool
+definitions and replies normally.</p>
 </section>
 </section>
 <section id="choosing-a-format">
@@ -870,7 +887,7 @@ format; listed here because it is adjacent and equally undocumented.</p></td>
 </div>
 <p><strong>How well populated is this?</strong> Unevenly, and it is worth being explicit about:</p>
 <ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">default_tool_format</span></code> is set to <code class="docutils literal notranslate"><span class="pre">tool</span></code> on 111 of the 134 models in the
+<li><p><code class="docutils literal notranslate"><span class="pre">default_tool_format</span></code> is set to <code class="docutils literal notranslate"><span class="pre">tool</span></code> on 112 of the 137 models in the
 bundled registry. This is stamped <strong>per provider</strong>, not per model: every
 provider that talks the OpenAI-compatible function-calling API gets it
 (<code class="docutils literal notranslate"><span class="pre">openai</span></code>, <code class="docutils literal notranslate"><span class="pre">openai-subscription</span></code>, <code class="docutils literal notranslate"><span class="pre">gemini</span></code>, <code class="docutils literal notranslate"><span class="pre">xai</span></code>, <code class="docutils literal notranslate"><span class="pre">groq</span></code>,
@@ -883,7 +900,7 @@ ship no static registry entries at all, so there is nothing to stamp; they get
 the same <code class="docutils literal notranslate"><span class="pre">tool</span></code> default applied at resolution time instead, including on
 dynamic-fetch fallbacks.</p>
 </li>
-<li><p><code class="docutils literal notranslate"><span class="pre">supports_parallel_tool_calls</span></code> is set on 74 entries: the Claude Fable 5.x
+<li><p><code class="docutils literal notranslate"><span class="pre">supports_parallel_tool_calls</span></code> is set on 79 entries: Claude Haiku 5.5, the Claude Fable 5.x
 and Opus/Sonnet 4.x/5.x families, the OpenRouter Claude Opus/Sonnet aliases,
 Kimi K3, the GPT-4.1/GPT-5/GPT-6
 families, verified Gemini models (and the OpenRouter Gemini 3.5 Flash alias;
@@ -898,7 +915,7 @@ carries an explicit comment that it does <em>not</em> emit multiple tool calls p
 response. Moonshot Kimi K2/K2.6, OpenRouter Qwen/Llama/Kimi K2, and Groq’s
 gpt-oss models (not in this registry) stay unset because provider docs do not
 clearly document parallel tool calls for those IDs.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">supports_strict_tools</span></code> is set on 27 entries: the OpenAI models (GPT-4o/4.1/5/6
+<li><p><code class="docutils literal notranslate"><span class="pre">supports_strict_tools</span></code> is set on 28 entries: the OpenAI models (GPT-4o/4.1/5/6
 families, o-series) and Kimi K3. DeepSeek documents a <code class="docutils literal notranslate"><span class="pre">strict</span></code> mode, but it
 requires <code class="docutils literal notranslate"><span class="pre">base_url=https://api.deepseek.com/beta</span></code>, which gptme does not use,
 so the flag stays unset rather than sending <code class="docutils literal notranslate"><span class="pre">strict=True</span></code> on the production
@@ -921,9 +938,10 @@ of 4 tests is too weak to change a production default.</p>
 </section>
 <section id="troubleshooting">
 <h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">#</a></h2>
-<p><strong>“Provider doesn’t support tools API”</strong> — you selected <code class="docutils literal notranslate"><span class="pre">--tool-format</span> <span class="pre">tool</span></code> on
-a provider that is not on the native-tools allowlist above. Use <code class="docutils literal notranslate"><span class="pre">markdown</span></code> or
-<code class="docutils literal notranslate"><span class="pre">xml</span></code>.</p>
+<p><strong>“Provider doesn’t support tools API”</strong> — gptme was converting tool definitions
+for a chat-completions request with <code class="docutils literal notranslate"><span class="pre">--tool-format</span> <span class="pre">tool</span></code>, and the provider is
+not OpenAI-compatible, custom, or a plugin provider (see above). Use
+<code class="docutils literal notranslate"><span class="pre">markdown</span></code> or <code class="docutils literal notranslate"><span class="pre">xml</span></code>.</p>
 <p><strong>The model narrates a tool call but nothing runs</strong> — in <code class="docutils literal notranslate"><span class="pre">xml</span></code> mode, markdown
 code blocks are not parsed. Either switch to <code class="docutils literal notranslate"><span class="pre">markdown</span></code> or steer the model back
 to XML.</p>

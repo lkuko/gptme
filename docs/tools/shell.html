@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Shell" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/tools/shell.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="The assistant can execute shell commands with bash by outputting code blocks with shell as the language. Configuration:, GPTME_SHELL_TIMEOUT: Environment variable to configure command timeout (set ..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="The assistant can execute shell commands with bash by outputting code blocks with shell as the language. Configuration:, GPTME_SHELL_TIMEOUT: Environment variable to configure command timeout (set ..." />
 
     <title>Shell &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../releases/v0.34.0.html">v0.34.0</a></li>
@@ -722,12 +736,12 @@ Available programs:
 <span class="k">-</span><span class="w"> </span>git
 <span class="k">-</span><span class="w"> </span>hyperfine
 
-Use <span class="sb">`background: true`</span> for known long work: a separate shell inherits the
+Use <span class="sb">`background: true`</span> for long work: a separate shell inherits
 Python parent's cwd and environment, not foreground exports/variables.
-Do not rely on prior foreground <span class="sb">`cd`</span>: CLI may change Python cwd;
-workspace/server sessions keep it separate. Each job must <span class="sb">`cd`</span> to an absolute
-path with <span class="sb">`&amp;&amp;`</span>, set variables and verify its checkout.
-At the soft timeout, foreground automatic promotion keeps the running command/state.
+Do not rely on prior foreground <span class="sb">`cd`</span> for a separate background shell:
+each job must <span class="sb">`cd`</span> to an absolute path with <span class="sb">`&amp;&amp;`</span>, set variables and verify
+its checkout.
+Soft-timeout automatic promotion preserves the running command/state.
 Bash <span class="sb">`&amp;`</span> inherits shell state. Managed jobs report exit/output automatically.
 <span class="sb">`timeout DURATION`</span> keeps work foreground that long.
 Job controls: <span class="sb">`output N`</span>, <span class="sb">`wait N [timeout]`</span>, <span class="sb">`kill N`</span>, <span class="sb">`jobs`</span>.
@@ -1006,8 +1020,11 @@ the shell in a conversation-level registry for cleanup via SESSION_END hooks.</p
 
 <dl class="py function">
 <dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">gptme.tools.shell.</span></span><span class="sig-name descname"><span class="pre">get_workspace_cwd</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span></dt>
-<dd><p>Get the workspace directory for the current context, if set.</p>
+<span class="sig-prename descclassname"><span class="pre">gptme.tools.shell.</span></span><span class="sig-name descname"><span class="pre">independent_shell_context</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Generator" title="(in Python v3.15)"><span class="pre">Generator</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a><span class="p"><span class="pre">]</span></span></span></span></dt>
+<dd><p>Keep a server tool worker’s shell private and close it on worker exit.</p>
+<p>Promoted shells detach into background-job ownership and clear _shell_var;
+ordinary Bash jobs transfer to managed ownership at worker exit. Neither
+lifetime is bounded by the tool request that launched it.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1020,15 +1037,6 @@ the shell in a conversation-level registry for cleanup via SESSION_END hooks.</p
 <dt class="sig sig-object py">
 <span class="sig-prename descclassname"><span class="pre">gptme.tools.shell.</span></span><span class="sig-name descname"><span class="pre">set_shell</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shell</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ShellSession</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span></dt>
 <dd><p>Set the shell session for the current context (for testing).</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py">
-<span class="sig-prename descclassname"><span class="pre">gptme.tools.shell.</span></span><span class="sig-name descname"><span class="pre">set_workspace_cwd</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cwd</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span></dt>
-<dd><p>Set the workspace directory for the current context (thread-safe).</p>
-<p>Call this before any shell creation to ensure the shell subprocess
-starts in the correct directory, even with concurrent sessions.
-This is the thread-safe replacement for os.chdir() in server contexts.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1046,6 +1054,11 @@ returned as a single command.</p>
 <dt class="sig sig-object py">
 <span class="sig-prename descclassname"><span class="pre">gptme.tools.shell.</span></span><span class="sig-name descname"><span class="pre">strip_ansi_codes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span></dt>
 <dd><p>Strip ANSI escape sequences from text.</p>
+<p>The pattern is the shared one, so a private-mode sequence like the
+<code class="docutils literal notranslate"><span class="pre">[?25l</span></code> that hides the cursor is removed too; the local pattern only
+matched digits and semicolons before the final letter and left it in the
+output. Carriage returns are kept: they are how a progress line is meant to
+read, and the caller counts lines after this.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1059,9 +1072,22 @@ sed/head/tail of indented code) is preserved.</p>
 
 <section id="shell-state-and-background-jobs">
 <h2>Shell State and Background Jobs<a class="headerlink" href="#shell-state-and-background-jobs" title="Link to this heading">#</a></h2>
-<p>Foreground calls share a persistent Bash session: directory changes, exported
-variables and shell-local variables remain available to later foreground calls.
-There are three distinct ways for work to continue in the background:</p>
+<p>CLI foreground calls share a persistent Bash session: directory changes,
+exported variables and shell-local variables remain available to later calls.
+Server requests use independent shells. A completed foreground directory change
+is passed to later requests on the same conversation branch, including relative
+file tools; exported variables and other Bash state are not passed between
+requests. The configured workspace and sandbox root do not change. Runtime cwd
+resets when the last conversation session ends, the server restarts, the
+workspace changes, or the directory disappears. Concurrent cwd changes use
+first-publish-wins; interrupted, failed and promoted calls do not publish cwd.
+Automatic promotion also leaves serial follow-on tools at the last completed
+foreground cwd, rather than adopting the running command’s prefix directory.</p>
+<p>A foreground command that finishes with a nonzero exit code still retains
+its completed cwd changes. Step-time lookup of <code class="docutils literal notranslate"><span class="pre">gptme.toml</span></code>, lessons, skills
+and the Git root uses that cwd. The configured workspace and sandbox root
+remain fixed.</p>
+<p>There are three distinct ways for work to continue in the background:</p>
 <ul class="simple">
 <li><p><strong>Explicit background calls</strong> (the structured <code class="docutils literal notranslate"><span class="pre">background:</span> <span class="pre">true</span></code> parameter)
 start a separate Bash process. It inherits the Python parent’s current working
@@ -1074,7 +1100,10 @@ sessions, so specify the directory inside every explicit background call.</p></l
 existing shell when it exceeds the soft timeout. It does not relaunch that
 command using the explicit-background inheritance rules.</p></li>
 <li><p><strong>Bash job control</strong> (<code class="docutils literal notranslate"><span class="pre">command</span> <span class="pre">&amp;</span></code>) launches from the current shell and inherits
-its state at launch. It is not the structured <code class="docutils literal notranslate"><span class="pre">background</span></code> parameter.</p></li>
+its state at launch. It is not the structured <code class="docutils literal notranslate"><span class="pre">background</span></code> parameter.
+When a server tool worker ends with Bash jobs still running, their shell is
+transferred to a managed job until they finish, rather than killed with the
+worker. This shell cannot publish later background cwd changes.</p></li>
 </ul>
 <p>Make explicit background calls self-contained. Use an absolute directory and
 <code class="docutils literal notranslate"><span class="pre">&amp;&amp;</span></code> so a failed <code class="docutils literal notranslate"><span class="pre">cd</span></code> cannot run tests in the wrong checkout. Set required

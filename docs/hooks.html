@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Hooks" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/hooks.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="The hook system allows tools and plugins to register callbacks that execute at various points in gptme’s lifecycle. This enables powerful extensions like automatic linting, memory management, pre-c..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="The hook system allows tools and plugins to register callbacks that execute at various points in gptme’s lifecycle. This enables powerful extensions like automatic linting, memory management, pre-c..." />
 
     <title>Hooks &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -640,6 +654,7 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#file-operation-hooks">File Operation Hooks</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#session-lifecycle-hooks">Session Lifecycle Hooks</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#generation-hooks">Generation Hooks</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#declared-but-unfired-hook-types">Declared But Unfired Hook Types</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">Usage</a><ul class="pst-show_toc_level nav section-nav flex-column">
@@ -647,6 +662,7 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#registering-hooks-programmatically">Registering Hooks Programmatically</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hook-function-signatures">Hook Function Signatures</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#confirmation-hooks-and-deny-decisions">Confirmation Hooks and Deny Decisions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-pre-execution-deny-seam">The Pre-Execution Deny Seam</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#built-in-credential-output-policy">Built-in Credential-Output Policy</a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#secret-paths-reached-indirectly">Secret paths reached indirectly</a></li>
 </ul>
@@ -707,9 +723,9 @@
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">TURN_PRE</span></code>: Once per submitted user prompt, before the turn starts</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">STEP_PRE</span></code>: Before each generation/tool-execution step within a turn</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">STEP_POST</span></code>: After each step completes</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">STEP_POST</span></code>: <em>Not fired yet</em> (see <a class="reference internal" href="#unfired-hook-types"><span class="std std-ref">Declared But Unfired Hook Types</span></a>)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">TURN_POST</span></code>: After the whole turn completes</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">MESSAGE_TRANSFORM</span></code>: Rewrite assistant message content before persistence/display</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">MESSAGE_TRANSFORM</span></code>: <em>Deprecated, never fired</em> (see <a class="reference internal" href="#unfired-hook-types"><span class="std std-ref">Declared But Unfired Hook Types</span></a>)</p></li>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">TURN_PRE</span></code> is the clean “user prompt submitted” surface. <code class="docutils literal notranslate"><span class="pre">STEP_PRE</span></code> may run
 multiple times inside one turn if the assistant keeps calling tools.</p>
@@ -717,11 +733,18 @@ multiple times inside one turn if the assistant keeps calling tools.</p>
 <section id="tool-lifecycle-hooks">
 <h3>Tool Lifecycle Hooks<a class="headerlink" href="#tool-lifecycle-hooks" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_PRE</span></code>: Before executing any tool</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_PRE</span></code>: Before executing any tool; a hook can deny the call
+(see <a class="reference internal" href="#pre-execution-deny-seam"><span class="std std-ref">The Pre-Execution Deny Seam</span></a>)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_POST</span></code>: After executing any tool</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">TOOL_TRANSFORM</span></code>: Transform tool execution</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TOOL_TRANSFORM</span></code>: <em>Deprecated, never fired</em> (see <a class="reference internal" href="#unfired-hook-types"><span class="std std-ref">Declared But Unfired Hook Types</span></a>)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">TOOL_CONFIRM</span></code>: Blocking confirmation/deny decision before execution
 (see <a class="reference internal" href="#confirmation-hooks-and-deny-decisions"><span class="std std-ref">Confirmation Hooks and Deny Decisions</span></a>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TURN_BLOCKED</span></code>: Observation event fired just <em>before</em> the agent blocks on
+human input (a tool confirmation or an elicitation). Hooks must not answer
+the prompt; use it to raise attention out of band, e.g. a phone notification.
+Emission always runs in a background thread, so a slow sink never delays the
+prompt. The elicitation event’s <code class="docutils literal notranslate"><span class="pre">summary</span></code> is the model-written
+<code class="docutils literal notranslate"><span class="pre">request.prompt</span></code> and is forwarded to sinks as-is.</p></li>
 </ul>
 </section>
 <section id="file-operation-hooks">
@@ -729,8 +752,8 @@ multiple times inside one turn if the assistant keeps calling tools.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">FILE_SAVE_PRE</span></code>: Before saving or appending to a file</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">FILE_SAVE_POST</span></code>: After successfully saving or appending to a file</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">FILE_PATCH_PRE</span></code>: Before patching a file</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">FILE_PATCH_POST</span></code>: After patching a file</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">FILE_PATCH_PRE</span></code>: Before <code class="docutils literal notranslate"><span class="pre">patch</span></code> or <code class="docutils literal notranslate"><span class="pre">patch_many</span></code> writes a file</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">FILE_PATCH_POST</span></code>: After <code class="docutils literal notranslate"><span class="pre">patch</span></code> or <code class="docutils literal notranslate"><span class="pre">patch_many</span></code> wrote a file</p></li>
 </ul>
 <p>For <code class="docutils literal notranslate"><span class="pre">save</span></code> and <code class="docutils literal notranslate"><span class="pre">append</span></code>, PRE receives the requested <code class="docutils literal notranslate"><span class="pre">content</span></code> before
 newline normalization. POST receives the content passed to the text writer,
@@ -744,6 +767,14 @@ creation prompts and hooks. Hook messages are propagated to the conversation.</p
 file, and POST only after a successful write and close. Refused or failed writes
 do not emit POST. These are notification hooks, not a veto, rollback, or
 transaction API; hook failures retain the registry’s normal error handling.</p>
+<p>The patch hooks take the same arguments as the save hooks, so one function can
+be registered for both. <code class="docutils literal notranslate"><span class="pre">content</span></code> is the full patched file text (LF line
+endings), and POST always receives <code class="docutils literal notranslate"><span class="pre">created=False</span></code>. <code class="docutils literal notranslate"><span class="pre">patch_many</span></code> fires PRE
+for every file once the whole batch has resolved and before anything is written,
+then POST for every file after the batch is published. Patches rejected during
+validation or aborted before PRE dispatch fire neither hook. A staging or write
+failure after PRE dispatch may emit PRE, but never POST; PRE is not proof that a
+write succeeded. This also applies when <code class="docutils literal notranslate"><span class="pre">patch_many</span></code> rolls back publication.</p>
 </section>
 <section id="session-lifecycle-hooks">
 <h3>Session Lifecycle Hooks<a class="headerlink" href="#session-lifecycle-hooks" title="Link to this heading">#</a></h3>
@@ -752,18 +783,42 @@ transaction API; hook failures retain the registry’s normal error handling.</p
 <li><p><code class="docutils literal notranslate"><span class="pre">SESSION_END</span></code>: At session end</p></li>
 </ul>
 <p>Global and project configuration can attach bounded shell commands to these two
-lifecycle events through <code class="docutils literal notranslate"><span class="pre">[[hooks.scripts]]</span></code>. The lists are additive and run
+lifecycle events, and to the <code class="docutils literal notranslate"><span class="pre">TURN_BLOCKED</span></code> observation event (<code class="docutils literal notranslate"><span class="pre">event</span> <span class="pre">=</span>
+<span class="pre">&quot;turn.blocked&quot;</span></code>), through <code class="docutils literal notranslate"><span class="pre">[[hooks.scripts]]</span></code>. The lists are additive and run
 in descending <code class="docutils literal notranslate"><span class="pre">priority</span></code> order; global hooks win equal-priority ties, then
 declaration order is preserved. See <a class="reference internal" href="config.html#global-config"><span class="std std-ref">Global config</span></a> and
 <a class="reference internal" href="config.html#project-config"><span class="std std-ref">Project config</span></a>. Other hook types carry structured inputs or control-flow
 semantics and are not exposed through the shell adapter.</p>
+<p><code class="docutils literal notranslate"><span class="pre">turn.blocked</span></code> script hooks receive the event payload as environment
+variables: <code class="docutils literal notranslate"><span class="pre">GPTME_TURN_BLOCKED_KIND</span></code> (<code class="docutils literal notranslate"><span class="pre">confirmation</span></code> or <code class="docutils literal notranslate"><span class="pre">elicitation</span></code>),
+<code class="docutils literal notranslate"><span class="pre">GPTME_TURN_BLOCKED_SUMMARY</span></code>, and <code class="docutils literal notranslate"><span class="pre">GPTME_TURN_BLOCKED_TOOL</span></code> when a tool is
+involved. Unlike session hooks they have no <code class="docutils literal notranslate"><span class="pre">GPTME_LOGDIR</span></code> or <code class="docutils literal notranslate"><span class="pre">GPTME_MODEL</span></code>,
+because the observation event does not carry a log directory. They run
+asynchronously, so a slow notification never delays the human prompt. The
+exported summary is truncated to 4096 characters and NUL bytes are removed, so
+an oversized or malformed prompt cannot stop the command from starting. The hook
+must not answer the prompt — it is a notification seam, not a decision.</p>
 </section>
 <section id="generation-hooks">
 <h3>Generation Hooks<a class="headerlink" href="#generation-hooks" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">GENERATION_PRE</span></code>: Before generating response</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">GENERATION_POST</span></code>: After generating response</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">GENERATION_INTERRUPT</span></code>: Interrupt generation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GENERATION_CHUNK</span></code>: On each streamed response line</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GENERATION_INTERRUPT</span></code>: <em>Deprecated, never fired</em> (see <a class="reference internal" href="#unfired-hook-types"><span class="std std-ref">Declared But Unfired Hook Types</span></a>)</p></li>
+</ul>
+</section>
+<section id="declared-but-unfired-hook-types">
+<span id="unfired-hook-types"></span><h3>Declared But Unfired Hook Types<a class="headerlink" href="#declared-but-unfired-hook-types" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">gptme.hooks.UNFIRED_HOOK_TYPES</span></code> lists the hook types gptme declares but never
+triggers, each with a reason. Registering a hook for one of them logs a warning,
+because the hook will not run:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">STEP_POST</span></code>: not wired in any loop yet. Use <code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_POST</span></code> (after
+each tool) or <code class="docutils literal notranslate"><span class="pre">TURN_POST</span></code> (after the turn).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">MESSAGE_TRANSFORM</span></code>, <code class="docutils literal notranslate"><span class="pre">TOOL_TRANSFORM</span></code>, <code class="docutils literal notranslate"><span class="pre">GENERATION_INTERRUPT</span></code>: deprecated.
+They were never implemented, have no defined signature, and will be removed.
+Use <code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_PRE</span></code> to inspect or deny a tool call.</p></li>
 </ul>
 </section>
 </section>
@@ -891,7 +946,6 @@ execution is auto-confirmed (autonomous mode).</p>
 pre-empted before it ever runs. The built-ins register at:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">guardrails</span></code> — priority <strong>200</strong></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">anomaly_watchdog.confirm</span></code> — priority <strong>150</strong></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">watch.sleep_poll_guard</span></code> — priority <strong>150</strong> (watch tool)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">server_confirm</span></code> — priority <strong>100</strong></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tui_confirm</span></code> — priority <strong>100</strong> (TUI)</p></li>
@@ -918,13 +972,92 @@ execution in autonomous runs. This is what makes the hook usable as a real
 guardrail rather than a prompt.</p>
 </div>
 </section>
+<section id="the-pre-execution-deny-seam">
+<span id="pre-execution-deny-seam"></span><h3>The Pre-Execution Deny Seam<a class="headerlink" href="#the-pre-execution-deny-seam" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">TOOL_CONFIRM</span></code> owns <strong>user consent</strong>: it decides whether to ask, and its
+result <em>is</em> the user’s answer. A policy that only needs to say “no” should not
+register there — it would have to out-rank the interactive hooks, and answering
+<code class="docutils literal notranslate"><span class="pre">confirm()</span></code> would consume the decision the user should have made.</p>
+<p><code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_PRE</span></code> is the policy seam. It runs for <strong>every</strong> tool, before any
+confirmation, and a hook can deny the call by calling <code class="docutils literal notranslate"><span class="pre">data.deny(reason)</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gptme.hooks</span><span class="w"> </span><span class="kn">import</span> <span class="n">HookType</span><span class="p">,</span> <span class="n">register_hook</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gptme.tools.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_path</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">deny_writes_outside_workspace</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+    <span class="n">tool_use</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">tool_use</span>
+    <span class="k">if</span> <span class="n">tool_use</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">tool_use</span><span class="o">.</span><span class="n">tool</span> <span class="o">!=</span> <span class="s2">"save"</span> <span class="ow">or</span> <span class="n">data</span><span class="o">.</span><span class="n">workspace</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">get_path</span><span class="p">(</span><span class="n">tool_use</span><span class="o">.</span><span class="n">content</span><span class="p">,</span> <span class="n">tool_use</span><span class="o">.</span><span class="n">args</span><span class="p">,</span> <span class="n">tool_use</span><span class="o">.</span><span class="n">kwargs</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">workspace</span><span class="o">.</span><span class="n">resolve</span><span class="p">()):</span>
+        <span class="n">data</span><span class="o">.</span><span class="n">deny</span><span class="p">(</span><span class="s2">"writes are confined to the workspace"</span><span class="p">)</span>
+    <span class="k">yield from</span> <span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">():</span>
+    <span class="n">register_hook</span><span class="p">(</span><span class="s2">"policy.workspace"</span><span class="p">,</span> <span class="n">HookType</span><span class="o">.</span><span class="n">TOOL_EXECUTE_PRE</span><span class="p">,</span> <span class="n">deny_writes_outside_workspace</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This example limits <code class="docutils literal notranslate"><span class="pre">save</span></code> only; it is not a filesystem sandbox. Paths are
+resolved from the current directory, just as the save tool resolves them, and
+existing symlinks are followed before checking containment. It does not prevent
+concurrent symlink changes or writes through other tools.</p>
+<p>A hook that needs a tool’s <em>structured</em> input should use the tool’s public
+accessor rather than re-parsing or importing underscore-private helpers.
+<code class="docutils literal notranslate"><span class="pre">gptme.tools.patch_many.get_patch_many_targets(tool_use)</span></code> returns the resolved
+<code class="docutils literal notranslate"><span class="pre">(path,</span> <span class="pre">patch)</span></code> pairs a <code class="docutils literal notranslate"><span class="pre">patch_many</span></code> call would write, whichever input shape
+it uses (<code class="docutils literal notranslate"><span class="pre">None</span></code> for other tools, <code class="docutils literal notranslate"><span class="pre">[]</span></code> for a call the tool will reject).
+Pass <code class="docutils literal notranslate"><span class="pre">resolve_symlinks=False</span></code> to inspect requested names too: a secret-path
+policy should check both the requested name and resolved destination, so a
+protected <code class="docutils literal notranslate"><span class="pre">.env</span></code> symlink cannot hide behind an ordinary target name.
+<code class="docutils literal notranslate"><span class="pre">gptme.tools.tmux.get_tmux_operations(tool_use)</span></code> does the same for <code class="docutils literal notranslate"><span class="pre">tmux</span></code>,
+returning <code class="docutils literal notranslate"><span class="pre">(verb,</span> <span class="pre">arguments)</span></code> pairs such as <code class="docutils literal notranslate"><span class="pre">(&quot;new-session&quot;,</span> <span class="pre">&quot;&lt;shell</span> <span class="pre">command&gt;&quot;)</span></code>.
+<code class="docutils literal notranslate"><span class="pre">get_tmux_key_text(keys)</span></code> decodes <code class="docutils literal notranslate"><span class="pre">send-keys</span></code> quoting and common submission
+and whitespace keys for literal-input checks. It is not terminal emulation:
+existing pane state and arbitrary control-key editing remain outside the policy.
+For example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gptme.tools.patch_many</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_patch_many_targets</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">deny_ssh_patches</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">_patch</span> <span class="ow">in</span> <span class="n">get_patch_many_targets</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">tool_use</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
+        <span class="k">if</span> <span class="s2">".ssh"</span> <span class="ow">in</span> <span class="n">path</span><span class="o">.</span><span class="n">parts</span><span class="p">:</span>
+            <span class="n">data</span><span class="o">.</span><span class="n">deny</span><span class="p">(</span><span class="s2">"patch_many may not write under .ssh"</span><span class="p">)</span>
+    <span class="k">yield from</span> <span class="p">()</span>
+</pre></div>
+</div>
+<p>A denied call does not execute, its <code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_POST</span></code> hooks do not run, and
+the reasons are returned to the model as the call’s result
+(<code class="docutils literal notranslate"><span class="pre">Tool</span> <span class="pre">execution</span> <span class="pre">denied:</span> <span class="pre">…</span></code>). Because the seam is central, it covers tools
+that never call <code class="docutils literal notranslate"><span class="pre">execute_with_confirmation()</span></code> — <code class="docutils literal notranslate"><span class="pre">read</span></code>, <code class="docutils literal notranslate"><span class="pre">gh</span></code>, <code class="docutils literal notranslate"><span class="pre">browser</span></code>
+and <code class="docutils literal notranslate"><span class="pre">convert</span></code> — with no per-tool wiring, and because it runs first, a denial
+never produces a prompt.</p>
+<p>Which seam to use:</p>
+<ul class="simple">
+<li><p><strong>Consent</strong> (ask the user, or auto-confirm on the user’s behalf) →
+<code class="docutils literal notranslate"><span class="pre">TOOL_CONFIRM</span></code>.</p></li>
+<li><p><strong>Policy</strong> (decide no, independently of the user) → <code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_PRE</span></code>.</p></li>
+</ul>
+<p>The built-in <code class="docutils literal notranslate"><span class="pre">guardrails</span></code> hook uses both: credential/destructive-command rules
+at <code class="docutils literal notranslate"><span class="pre">TOOL_CONFIRM</span></code> (priority 200), and the secret-path rule for <code class="docutils literal notranslate"><span class="pre">read</span></code> at
+<code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_PRE</span></code> (priority 200), since <code class="docutils literal notranslate"><span class="pre">read</span></code> never reaches confirmation.
+The same seam checks <code class="docutils literal notranslate"><span class="pre">patch_many</span></code> targets and the shell text that <code class="docutils literal notranslate"><span class="pre">tmux</span></code>
+<code class="docutils literal notranslate"><span class="pre">new-session</span></code> and <code class="docutils literal notranslate"><span class="pre">send-keys</span></code> hand to a shell through the accessors above.
+These policies also run at <code class="docutils literal notranslate"><span class="pre">TOOL_CONFIRM</span></code> for direct MCP execution, which
+bypasses the pre-execution seam. For <code class="docutils literal notranslate"><span class="pre">patch_many</span></code> reconfirmation, the policy
+inspects the edited multi-file preview rather than the original call’s targets.
+Both registrations share one hook name, so <code class="docutils literal notranslate"><span class="pre">HOOK_ALLOWLIST</span></code> and
+<code class="docutils literal notranslate"><span class="pre">disable_hook(&quot;guardrails&quot;)</span></code> apply to both.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">anomaly_watchdog</span></code> plugin enforces <code class="docutils literal notranslate"><span class="pre">GPTME_ANOMALY_WATCHDOG=block</span></code> at
+<code class="docutils literal notranslate"><span class="pre">TOOL_EXECUTE_PRE</span></code> only (<code class="docutils literal notranslate"><span class="pre">anomaly_watchdog.tool_pre</span></code>, priority 150), so its
+scope-escape, write-storm and novel-host blocks reach every tool, including
+<code class="docutils literal notranslate"><span class="pre">browser</span></code> and <code class="docutils literal notranslate"><span class="pre">gh</span></code>. Its denials carry the <code class="docutils literal notranslate"><span class="pre">[policy-block]</span></code> marker, and the
+block budget counts them through the <code class="docutils literal notranslate"><span class="pre">Tool</span> <span class="pre">execution</span> <span class="pre">denied:</span></code> wrapper.</p>
+</section>
 <section id="built-in-credential-output-policy">
 <h3>Built-in Credential-Output Policy<a class="headerlink" href="#built-in-credential-output-policy" title="Link to this heading">#</a></h3>
-<p>The built-in <code class="docutils literal notranslate"><span class="pre">guardrails</span></code> confirmation hook (priority 200) also recognizes
-obvious credential-output shell commands. Like its existing destructive-command
-and secret-path rules, it follows <code class="docutils literal notranslate"><span class="pre">GPTME_GUARDRAILS</span></code>: <code class="docutils literal notranslate"><span class="pre">shadow</span></code> (default) logs
-and allows, <code class="docutils literal notranslate"><span class="pre">enforce</span></code> skips execution, and <code class="docutils literal notranslate"><span class="pre">off</span></code> disables the hook. Merely
-installing this detector does <strong>not</strong> enable enforcement. The hook must also
+<p>The built-in <code class="docutils literal notranslate"><span class="pre">guardrails</span></code> hooks (priority 200) also recognize obvious
+credential-output shell commands. Like its existing destructive-command and
+shell secret-path rules, it follows <code class="docutils literal notranslate"><span class="pre">GPTME_GUARDRAILS</span></code>: <code class="docutils literal notranslate"><span class="pre">shadow</span></code> (default)
+logs and allows, <code class="docutils literal notranslate"><span class="pre">enforce</span></code> skips execution, and <code class="docutils literal notranslate"><span class="pre">off</span></code> disables the hook.
+Merely installing this detector does <strong>not</strong> enable enforcement. The hook must also
 be registered and allowed by the runtime’s hook configuration.</p>
 <p>Covered literal syntax includes shell xtrace (<code class="docutils literal notranslate"><span class="pre">bash</span> <span class="pre">-eux</span></code>, <code class="docutils literal notranslate"><span class="pre">sh</span> <span class="pre">-x</span></code>,
 <code class="docutils literal notranslate"><span class="pre">set</span> <span class="pre">-x</span></code>, <code class="docutils literal notranslate"><span class="pre">set</span> <span class="pre">-o</span> <span class="pre">xtrace</span></code>, <code class="docutils literal notranslate"><span class="pre">BASH_XTRACEFD</span></code> assignments), environment dumps
@@ -937,6 +1070,16 @@ command substitutions and shell-fed heredocs are inspected. Shell options
 are inspected only before the script/command argument, not script arguments.
 Refusal reasons and shadow logs contain a fixed description, never matched
 source text or variable values.</p>
+<p>GNU Parallel invocations require an explicit <code class="docutils literal notranslate"><span class="pre">--plain</span></code> option, for example
+<code class="docutils literal notranslate"><span class="pre">parallel</span> <span class="pre">--plain</span> <span class="pre">-j4</span> <span class="pre">gzip</span> <span class="pre">:::</span> <span class="pre">a</span> <span class="pre">b</span></code>. Without it, environment options and
+profile/config files can change how the command is read. Batching options
+(<code class="docutils literal notranslate"><span class="pre">-n</span></code>, <code class="docutils literal notranslate"><span class="pre">-N</span></code>, <code class="docutils literal notranslate"><span class="pre">-m</span></code>, <code class="docutils literal notranslate"><span class="pre">-X</span></code>, <code class="docutils literal notranslate"><span class="pre">-L</span></code>, <code class="docutils literal notranslate"><span class="pre">-l</span></code> and their long forms), column
+splitting (<code class="docutils literal notranslate"><span class="pre">-C</span></code>, <code class="docutils literal notranslate"><span class="pre">--colsep</span></code>) and multiple input sources are refused when the template runs its inputs as code
+or selects its executable from them. Ordinary data consumers such as <code class="docutils literal notranslate"><span class="pre">gzip</span></code>
+and <code class="docutils literal notranslate"><span class="pre">echo</span></code> remain supported with <code class="docutils literal notranslate"><span class="pre">--plain</span></code>. With column or transform
+replacements (<code class="docutils literal notranslate"><span class="pre">{2}</span></code>, <code class="docutils literal notranslate"><span class="pre">{.}</span></code>) or <code class="docutils literal notranslate"><span class="pre">--colsep</span></code>, a template naming a shell or
+other runner anywhere is refused, even as data. This policy does not inspect
+script files or turn GNU Parallel into a sandbox.</p>
 <p>Benign forms include <code class="docutils literal notranslate"><span class="pre">env</span> <span class="pre">NAME=value</span> <span class="pre">command</span></code>, <code class="docutils literal notranslate"><span class="pre">env</span> <span class="pre">-i</span> <span class="pre">...</span> <span class="pre">command</span></code>,
 <code class="docutils literal notranslate"><span class="pre">set</span> <span class="pre">+x</span></code>, name-only <code class="docutils literal notranslate"><span class="pre">compgen</span> <span class="pre">-e</span></code>, literal quoted documentation and heredoc
 data not used as shell code. <code class="docutils literal notranslate"><span class="pre">printenv</span> <span class="pre">NAME</span> <span class="pre">...</span></code> is allowed when every
@@ -1173,9 +1316,30 @@ skipping files inside other agents’ workspaces (see <a class="reference intern
 </ul>
 <p><strong>User Input</strong></p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">elicitation</span></code>: Structured user input (forms, choices) in CLI</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">elicitation</span></code>: Structured user input (forms, choices) in CLI (the TUI answers in a dialog docked above the prompt)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">server_elicit</span></code>: Elicitation via WebUI/API for server mode</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">form_autodetect</span></code>: Detects when assistant output contains form-like choices</p></li>
+</ul>
+<p><strong>Loop Control</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">stuck_detect</span></code>: Before each step, nudges the model when it repeats the same
+tool call(s) <code class="docutils literal notranslate"><span class="pre">GPTME_STUCK_REPEAT_THRESHOLD</span></code> times (default 3) since the last
+real user message; non-interactive sessions end after
+<code class="docutils literal notranslate"><span class="pre">GPTME_STUCK_ESCALATE_MAX</span></code> nudges (default 2). Interactive sessions are never
+force-ended. A repeat is an identical call that also returns an identical
+result: polling a command whose output keeps changing (<code class="docutils literal notranslate"><span class="pre">sleep</span> <span class="pre">60;</span> <span class="pre">gh</span> <span class="pre">pr</span>
+<span class="pre">checks</span> <span class="pre">N</span></code>, tailing a build log) is not stuck. Only the calls’ own output
+counts: hook notices (token/time awareness) are ignored. Identifiable run timings
+(<code class="docutils literal notranslate"><span class="pre">in</span> <span class="pre">0.53s</span></code>, <code class="docutils literal notranslate"><span class="pre">timing:</span> <span class="pre">12ms</span></code>, shell <code class="docutils literal notranslate"><span class="pre">time</span></code> output, Go test result timings)
+and explicitly labelled clocks (<code class="docutils literal notranslate"><span class="pre">timing:</span> <span class="pre">19:20:10</span></code>) are blanked. Unlabelled
+elapsed-time columns and timestamp data (including watermarks and bracketed log
+timestamps) remain progress: ambiguous values are preserved rather than risking
+a false forced exit. A poll that returns the same
+output every time still trips the detector, and in a non-interactive session
+the second nudge is followed by a forced exit; raise the threshold or disable
+with <code class="docutils literal notranslate"><span class="pre">GPTME_STUCK_DETECT=0</span></code> if needed. The hook runs after the subagent
+steer and peer-message drains so a pending steer is delivered first. An
+explicit <code class="docutils literal notranslate"><span class="pre">HOOK_ALLOWLIST</span></code> must include <code class="docutils literal notranslate"><span class="pre">stuck_detect</span></code> to enable it.</p></li>
 </ul>
 <p><strong>Code Quality</strong></p>
 <ul class="simple">
@@ -1213,6 +1377,12 @@ Global hooks go in <code class="docutils literal notranslate"><span class="pre">
 <span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/bin/save-agent-context"</span>
 <span class="n">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">30</span>
 <span class="n">priority</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span>
+
+<span class="c1"># Notify an out-of-band channel when the agent blocks on human input.</span>
+<span class="k">[[hooks.scripts]]</span>
+<span class="n">event</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"turn.blocked"</span>
+<span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"~/bin/notify-attention"</span>
+<span class="n">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span>
 </pre></div>
 </div>
 <p>Hooks registered in Python are enabled and disabled at runtime through the
@@ -1362,6 +1532,7 @@ If not provided, defaults will be loaded from env/config.</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#file-operation-hooks">File Operation Hooks</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#session-lifecycle-hooks">Session Lifecycle Hooks</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#generation-hooks">Generation Hooks</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#declared-but-unfired-hook-types">Declared But Unfired Hook Types</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">Usage</a><ul class="pst-show_toc_level nav section-nav flex-column">
@@ -1369,6 +1540,7 @@ If not provided, defaults will be loaded from env/config.</p></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#registering-hooks-programmatically">Registering Hooks Programmatically</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hook-function-signatures">Hook Function Signatures</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#confirmation-hooks-and-deny-decisions">Confirmation Hooks and Deny Decisions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-pre-execution-deny-seam">The Pre-Execution Deny Seam</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#built-in-credential-output-policy">Built-in Credential-Output Policy</a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#secret-paths-reached-indirectly">Secret paths reached indirectly</a></li>
 </ul>

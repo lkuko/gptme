@@ -7,6 +7,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Commands" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gptme.org/docs/commands.html" />
+<meta property="og:site_name" content="gptme" />
+<meta property="og:description" content="This page documents all available slash commands in gptme. Commands are entered by typing a forward slash (/) followed by the command name. For CLI arguments and options, see the gptme CLI referenc..." />
+<meta property="og:image" content="https://gptme.org/media/logo.png" />
+<meta property="og:image:alt" content="gptme logo" />
+<meta name="description" content="This page documents all available slash commands in gptme. Commands are entered by typing a forward slash (/) followed by the command name. For CLI arguments and options, see the gptme CLI referenc..." />
 
     <title>Commands &#8212; gptme</title>
   
@@ -257,6 +265,7 @@
 <li class="toctree-l2"><a class="reference internal" href="tools/choice.html">Choice</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/elicit.html">Elicit</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/form.html">Form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools/feedback.html">Feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/tmux.html">Tmux</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/subagent.html">Subagent</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools/complete.html">Complete</a></li>
@@ -357,6 +366,7 @@
 <li class="toctree-l2"><a class="reference internal" href="design/ptc-tool-interface.html">Programmatic Tool Calling (PTC)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/transcript-persistence.html">Transcript Persistence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="design/file-backed-output.html">File-Backed Tool Output (proposed)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design/conversation-workers.html">Conversation Workers and Wake Delivery (research)</a></li>
 </ul>
 </details></li>
 </ul>
@@ -369,6 +379,10 @@
 <li class="toctree-l1"><a class="reference internal" href="misc/acronyms.html">What does “gptme” stand for?</a></li>
 <li class="toctree-l1"><a class="reference internal" href="timeline.html">Timeline</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="changelog.html">Changelog</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.39.0.html">v0.39.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.38.0.html">v0.38.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.37.0.html">v0.37.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="releases/v0.36.0.html">v0.36.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.1.html">v0.35.1</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.35.0.html">v0.35.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="releases/v0.34.0.html">v0.34.0</a></li>
@@ -780,9 +794,14 @@ After saving and closing, the edited conversation is loaded.</p>
 <p><strong>Alias:</strong> <code class="docutils literal notranslate"><span class="pre">/rm</span></code></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>/delete              # List recent conversations with IDs
 /delete abc123       # Delete conversation with ID abc123
-/delete --force xyz  # Delete without confirmation
+/delete --force xyz  # Delete without confirmation (-f also works)
+/delete -- --force notes  # Confirm deletion of the literal ID "--force notes"
 </pre></div>
 </div>
+<p>Only a leading <code class="docutils literal notranslate"><span class="pre">--force</span></code> or <code class="docutils literal notranslate"><span class="pre">-f</span></code> skips confirmation. After the command
+and optional flag or <code class="docutils literal notranslate"><span class="pre">--</span></code> terminator, surrounding whitespace is trimmed
+while spaces inside the ID are preserved. For example,
+<code class="docutils literal notranslate"><span class="pre">/delete</span> <span class="pre">draft</span> <span class="pre">--force</span></code> asks to delete the ID <code class="docutils literal notranslate"><span class="pre">draft</span> <span class="pre">--force</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Cannot delete the currently active conversation. Start a new conversation first.</p>
@@ -807,13 +826,16 @@ After saving and closing, the edited conversation is loaded.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>/replay              # Interactive: choose last, all, or tool name
 /replay last         # Replay only the last assistant message with tool uses
 /replay all          # Replay all assistant messages
-/replay todo    # Replay all operations for a specific tool
+/replay todo         # Replay all operations for a specific tool
 </pre></div>
 </div>
+<p>Only the assistant’s own tool calls are replayed; the tool examples in the
+system prompt are not.</p>
 </section>
 <section id="export">
 <h4>/export<a class="headerlink" href="#export" title="Link to this heading">#</a></h4>
-<p>Export the conversation as an HTML file.</p>
+<p>Export the conversation as an HTML file from the terminal client. This command
+is not available in server mode; use the Web UI’s conversation export instead.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>/export                   # Export to &lt;conversation-name&gt;.html
 /export my-chat.html      # Export to specific filename
 </pre></div>
@@ -849,6 +871,9 @@ After saving and closing, the edited conversation is loaded.</p>
 <li><p>Conversation costs (all messages)</p></li>
 <li><p>Breakdown by input/output tokens</p></li>
 </ul>
+<p>These figures come from the usage the provider reports for each request. If
+none has been recorded yet (for example with a local model that reports no
+usage), use <code class="docutils literal notranslate"><span class="pre">/context</span></code> for an estimated token breakdown instead.</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>/tokens
 </pre></div>
 </div>
